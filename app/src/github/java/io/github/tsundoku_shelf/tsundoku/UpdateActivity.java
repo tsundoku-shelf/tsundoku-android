@@ -11,8 +11,10 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.window.OnBackInvokedDispatcher;
 
@@ -36,6 +38,10 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     private TextView message;
+    private View changesSection;
+    private TextView changesTitle;
+    private TextView changes;
+    private ScrollView changesScroll;
     private ProgressBar progress;
     private Button primary;
     private Button secondary;
@@ -61,6 +67,10 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
         setContentView(R.layout.activity_update);
         setFinishOnTouchOutside(false);
         message = findViewById(R.id.update_message);
+        changesSection = findViewById(R.id.update_changes_section);
+        changesTitle = findViewById(R.id.update_changes_title);
+        changes = findViewById(R.id.update_changes);
+        changesScroll = findViewById(R.id.update_changes_scroll);
         progress = findViewById(R.id.update_progress);
         primary = findViewById(R.id.update_primary);
         secondary = findViewById(R.id.update_secondary);
@@ -110,6 +120,7 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
 
     private void showBusy(String text, boolean indeterminate) {
         busy = true;
+        changesSection.setVisibility(View.GONE);
         message.setText(text);
         progress.setVisibility(View.VISIBLE);
         progress.setIndeterminate(indeterminate);
@@ -122,6 +133,7 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
         message.setText(getString(R.string.update_available, release.versionName,
                 BuildConfig.VERSION_NAME));
         progress.setVisibility(View.GONE);
+        showChangelog();
         primary.setText(R.string.update_action_update);
         primary.setVisibility(View.VISIBLE);
         primary.setOnClickListener(v -> onUpdateClicked());
@@ -133,8 +145,54 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
         });
     }
 
+    private void showChangelog() {
+        String text = release == null ? "" : renderMarkdown(release.changelog);
+        if (text.isEmpty()) {
+            changesSection.setVisibility(View.GONE);
+            return;
+        }
+        changesTitle.setText(getString(R.string.update_whats_new, release.versionName));
+        changes.setText(text);
+        // At most half of the screen; the text scrolls inside.
+        changesScroll.getLayoutParams().height = ViewGroup.LayoutParams.WRAP_CONTENT;
+        int maxHeight = getResources().getDisplayMetrics().heightPixels / 2;
+        changes.measure(
+                View.MeasureSpec.makeMeasureSpec(
+                        Math.max(1, getResources().getDisplayMetrics().widthPixels
+                                - (int) (48 * getResources().getDisplayMetrics().density)),
+                        View.MeasureSpec.AT_MOST),
+                View.MeasureSpec.UNSPECIFIED);
+        if (changes.getMeasuredHeight() > maxHeight) {
+            changesScroll.getLayoutParams().height = maxHeight;
+        }
+        changesScroll.requestLayout();
+        changesScroll.scrollTo(0, 0);
+        changesSection.setVisibility(View.VISIBLE);
+    }
+
+    /** Simple Markdown to plain text: bullets, no bold/code markers, links reduced to their text. */
+    static String renderMarkdown(String md) {
+        if (md == null || md.trim().isEmpty()) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (String raw : md.split("\\r?\\n", -1)) {
+            String line = raw.replaceAll("\\s+$", "");
+            String trimmed = line.replaceAll("^\\s+", "");
+            if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
+                line = "• " + trimmed.substring(2).trim();
+            }
+            line = line.replaceAll("!?\\[([^\\]]*)\\]\\([^)]*\\)", "$1")
+                    .replace("**", "")
+                    .replace("`", "");
+            sb.append(line).append('\n');
+        }
+        return sb.toString().trim();
+    }
+
     private void showUpToDate() {
         busy = false;
+        changesSection.setVisibility(View.GONE);
         message.setText(getString(R.string.update_up_to_date, BuildConfig.VERSION_NAME));
         progress.setVisibility(View.GONE);
         primary.setVisibility(View.GONE);
@@ -145,6 +203,7 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
 
     private void showError(String text, boolean canRetry) {
         busy = false;
+        changesSection.setVisibility(View.GONE);
         message.setText(text);
         progress.setVisibility(View.GONE);
         if (canRetry) {

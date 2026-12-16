@@ -29,6 +29,7 @@ final class UpdateClient {
             "https://github.com/tsundoku-shelf/tsundoku-android/releases/download/";
     static final String LATEST_URL =
             "https://api.github.com/repos/tsundoku-shelf/tsundoku-android/releases/latest";
+    static final int MAX_CHANGELOG = 4000;
     private static final int TIMEOUT_MS = 10_000;
     private static final Pattern TAG = Pattern.compile("^v?(\\d{1,5})\\.(\\d{1,2})\\.(\\d{1,2})(?:[-+].*)?$");
 
@@ -55,13 +56,17 @@ final class UpdateClient {
         final String apkName;
         final String apkUrl;
         final String sumsUrl;
+        /** Changelog part of the release notes (plain Markdown); empty when there is none. */
+        final String changelog;
 
-        Release(String versionName, int versionCode, String apkName, String apkUrl, String sumsUrl) {
+        Release(String versionName, int versionCode, String apkName, String apkUrl, String sumsUrl,
+                String changelog) {
             this.versionName = versionName;
             this.versionCode = versionCode;
             this.apkName = apkName;
             this.apkUrl = apkUrl;
             this.sumsUrl = sumsUrl;
+            this.changelog = changelog == null ? "" : changelog;
         }
     }
 
@@ -136,10 +141,42 @@ final class UpdateClient {
                     || !apkUrl.startsWith(DOWNLOAD_PREFIX) || !sumsUrl.startsWith(DOWNLOAD_PREFIX)) {
                 throw new UpdateException(R.string.update_error_bad_release);
             }
-            return new Release(version, major * 10000 + minor * 100 + patch, apkName, apkUrl, sumsUrl);
+            return new Release(version, major * 10000 + minor * 100 + patch, apkName, apkUrl, sumsUrl,
+                    extractChangelog(o.optString("body", "")));
         } catch (JSONException | NumberFormatException e) {
             throw new UpdateException(R.string.update_error_bad_release);
         }
+    }
+
+    /**
+     * The changelog part of the release notes: the text after the "## Changes" heading up to the
+     * next "## " heading (the release workflow writes "## Install" and GitHub's generated
+     * "## What's Changed" after it). Empty when the marker is missing.
+     */
+    @NonNull
+    static String extractChangelog(String body) {
+        if (body == null) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        boolean in = false;
+        for (String line : body.split("\\r?\\n", -1)) {
+            if (line.startsWith("## ")) {
+                if (in) {
+                    break;
+                }
+                in = line.substring(3).trim().equalsIgnoreCase("Changes");
+                continue;
+            }
+            if (in) {
+                sb.append(line).append('\n');
+            }
+        }
+        String text = sb.toString().trim();
+        if (text.length() > MAX_CHANGELOG) {
+            text = text.substring(0, MAX_CHANGELOG).trim() + "…";
+        }
+        return text;
     }
 
     /**

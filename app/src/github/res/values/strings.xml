@@ -5,6 +5,7 @@
     <string name="update_title">App update</string>
     <string name="update_checking">Checking for updates…</string>
     <string name="update_available">Version %1$s is available (installed: %2$s).</string>
+    <string name="update_whats_new">What\'s new in version %1$s</string>
     <string name="update_up_to_date">You\'re up to date (version %1$s).</string>
     <string name="update_action_update">Update</string>
     <string name="update_action_later">Later</string>

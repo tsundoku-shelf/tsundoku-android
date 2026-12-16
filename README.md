@@ -99,6 +99,10 @@ Repository secrets used by `.github/workflows/release.yml`:
 | `ANDROID_KEY_ALIAS` | `upload` |
 | `ANDROID_KEY_PASSWORD` | key password |
 
+Before tagging, rename the "Unreleased" heading in `CHANGELOG.md` to the version (`## X.Y.Z`). The release job
+copies that section into the release notes (the update dialog shows it) and fails if it is missing; a
+pre-release tag such as `v1.2.0-rc.1` uses the `1.2.0-rc.1` section or else the `1.2.0` one.
+
 Pushing a tag `vX.Y.Z` builds `tsundoku_X.Y.Z_android.apk` and `.aab`, writes `SHA256SUMS` and creates the
 GitHub release. If `ANDROID_KEYSTORE_BASE64` is empty the build is skipped with a notice and the release
 is created without files. The release build reads the signing config from `ANDROID_KEYSTORE_PATH`,

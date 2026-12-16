@@ -22,6 +22,7 @@ final class Updater {
     private static final String KEY_APK_URL = "apk_url";
     private static final String KEY_SUMS_URL = "sums_url";
     private static final String KEY_APK_NAME = "apk_name";
+    private static final String KEY_CHANGELOG = "changelog";
     private static final String KEY_SKIP_CODE = "skip_code";
     private static final String KEY_SKIP_UNTIL = "skip_until";
 
@@ -63,6 +64,7 @@ final class Updater {
                 .putString(KEY_APK_NAME, r.apkName)
                 .putString(KEY_APK_URL, r.apkUrl)
                 .putString(KEY_SUMS_URL, r.sumsUrl)
+                .putString(KEY_CHANGELOG, r.changelog)
                 .apply();
         return r;
     }
@@ -79,7 +81,8 @@ final class Updater {
                 || apkUrl == null || sumsUrl == null) {
             return null;
         }
-        return new UpdateClient.Release(name, code, apkName, apkUrl, sumsUrl);
+        return new UpdateClient.Release(name, code, apkName, apkUrl, sumsUrl,
+                p.getString(KEY_CHANGELOG, ""));
     }
 
     /** "Later": do not ask again for this version for 7 days. */

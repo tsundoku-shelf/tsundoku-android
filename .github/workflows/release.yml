@@ -96,7 +96,29 @@ jobs:
           fi
           prerelease=()
           case "$TAG" in *-*) prerelease=(--prerelease) ;; esac
+          # Changelog section of this version: "## X.Y.Z" up to the next "## " heading. Pre-release
+          # tags (1.2.0-rc.1) look for their own section first, then for the base version.
+          version="${TAG#v}"
+          base="${version%%[-+]*}"
+          changes=""
+          for v in "$version" "$base"; do
+            changes="$(tr -d '\r' < CHANGELOG.md | awk -v v="$v" '
+              /^## / { if (found) exit; if ($2 == v) { found = 1 } next }
+              found { print }
+            ' | sed -e :a -e '/^[[:space:]]*$/{$d;N;ba' -e '}' | sed '/./,$!d')"
+            if [ -n "$changes" ]; then break; fi
+          done
+          if [ -z "$changes" ]; then
+            echo "::error::CHANGELOG.md has no section for $version"
+            exit 1
+          fi
           {
+            echo "## Changes"
+            echo
+            echo "$changes"
+            echo
+            echo "## Install"
+            echo
             echo "Android app for [Tsundoku](https://github.com/tsundoku-shelf/tsundoku). Install the APK, then enter the address of your server."
             echo "Verify downloads with \`SHA256SUMS\`."
           } > notes.md
