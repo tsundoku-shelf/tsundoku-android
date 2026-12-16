@@ -12,41 +12,66 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- Scene: a short band with the logo (the web login's top band, without shelf). -->
+        <!-- Scene: logo, shelf and tagline (like the setup screen). -->
         <LinearLayout
             android:id="@+id/update_scene"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@color/tsundoku_scene_bg"
-            android:orientation="horizontal"
-            android:baselineAligned="true"
+            android:orientation="vertical"
             android:paddingStart="@dimen/setup_padding_h"
             android:paddingTop="22dp"
             android:paddingEnd="@dimen/setup_padding_h"
-            android:paddingBottom="48dp">
+            android:paddingBottom="44dp">
 
-            <TextView
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:baselineAligned="true"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="serif"
+                    android:text="@string/app_name"
+                    android:textColor="@color/tsundoku_fg"
+                    android:textSize="28sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:importantForAccessibility="no"
+                    android:text="積ん読"
+                    android:textColor="@color/tsundoku_accent"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    tools:ignore="HardcodedText" />
+            </LinearLayout>
+
+            <io.github.tsundoku_shelf.tsundoku.ShelfView
+                android:id="@+id/update_shelf"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="18dp"
+                android:importantForAccessibility="no" />
+
+            <TextView
+                android:id="@+id/update_tagline"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
                 android:fontFamily="serif"
-                android:text="@string/app_name"
+                android:lineSpacingMultiplier="1.1"
+                android:text="@string/update_tagline_available"
                 android:textColor="@color/tsundoku_fg"
-                android:textSize="28sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:importantForAccessibility="no"
-                android:text="積ん読"
-                android:textColor="@color/tsundoku_accent"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                tools:ignore="HardcodedText" />
+                android:textSize="24sp" />
         </LinearLayout>
 
-        <!-- Sheet, overlapping the scene. -->
+        <!-- Sheet, overlapping the scene; the buttons sit at its bottom. -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
@@ -57,7 +82,7 @@
             android:paddingStart="@dimen/setup_padding_h"
             android:paddingTop="32dp"
             android:paddingEnd="@dimen/setup_padding_h"
-            android:paddingBottom="28dp">
+            android:paddingBottom="20dp">
 
             <TextView
                 android:id="@+id/update_heading"
@@ -70,23 +95,64 @@
                 android:textColor="@color/tsundoku_fg"
                 android:textSize="26sp" />
 
-            <TextView
-                android:id="@+id/update_message"
+            <!-- Version row: installed pill, arrow, new pill. -->
+            <LinearLayout
+                android:id="@+id/update_versions"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:accessibilityLiveRegion="polite"
-                android:lineSpacingMultiplier="1.1"
-                android:text="@string/update_checking"
-                android:textColor="@color/tsundoku_muted"
-                android:textSize="15sp" />
+                android:layout_marginTop="14dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
 
+                <TextView
+                    android:id="@+id/update_pill_installed"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_pill"
+                    android:drawablePadding="6dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center_vertical"
+                    android:paddingStart="12dp"
+                    android:paddingTop="7dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="7dp"
+                    android:textColor="@color/tsundoku_fg"
+                    android:textSize="14sp" />
+
+                <ImageView
+                    android:id="@+id/update_arrow"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginEnd="8dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_arrow_forward" />
+
+                <TextView
+                    android:id="@+id/update_pill_new"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_pill_accent"
+                    android:fontFamily="sans-serif-medium"
+                    android:paddingStart="12dp"
+                    android:paddingTop="7dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="7dp"
+                    android:textColor="@color/tsundoku_accent"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Changelog card. -->
             <LinearLayout
                 android:id="@+id/update_changes_section"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="22dp"
+                android:layout_marginTop="18dp"
+                android:background="@drawable/bg_card"
                 android:orientation="vertical"
+                android:padding="16dp"
                 android:visibility="gone">
 
                 <TextView
@@ -94,16 +160,16 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:accessibilityHeading="true"
-                    android:fontFamily="sans-serif-medium"
+                    android:fontFamily="serif"
                     android:textColor="@color/tsundoku_fg"
-                    android:textSize="14sp" />
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
 
                 <ScrollView
                     android:id="@+id/update_changes_scroll"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="7dp"
-                    android:background="@drawable/bg_input"
+                    android:layout_marginTop="10dp"
                     android:fadeScrollbars="false"
                     android:scrollbarStyle="insideInset">
 
@@ -111,40 +177,113 @@
                         android:id="@+id/update_changes"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:lineSpacingMultiplier="1.1"
-                        android:padding="14dp"
+                        android:lineSpacingMultiplier="1.25"
                         android:textColor="@color/tsundoku_fg"
                         android:textIsSelectable="true"
                         android:textSize="14sp" />
                 </ScrollView>
             </LinearLayout>
 
-            <ProgressBar
-                android:id="@+id/update_progress"
-                style="?android:attr/progressBarStyleHorizontal"
+            <!-- Progress card (checking, downloading, installing). -->
+            <LinearLayout
+                android:id="@+id/update_progress_card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:indeterminate="true"
-                android:indeterminateTint="@color/tsundoku_accent"
-                android:max="100"
-                android:progressBackgroundTint="@color/tsundoku_field_border"
-                android:progressTint="@color/tsundoku_accent" />
+                android:layout_marginTop="18dp"
+                android:background="@drawable/bg_card"
+                android:orientation="vertical"
+                android:padding="16dp">
 
-            <Button
+                <TextView
+                    android:id="@+id/update_message"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:accessibilityLiveRegion="polite"
+                    android:lineSpacingMultiplier="1.1"
+                    android:text="@string/update_checking"
+                    android:textColor="@color/tsundoku_fg"
+                    android:textSize="15sp" />
+
+                <ProgressBar
+                    android:id="@+id/update_progress"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:indeterminate="true"
+                    android:indeterminateTint="@color/tsundoku_accent"
+                    android:max="100"
+                    android:progressBackgroundTint="@color/tsundoku_field_border"
+                    android:progressTint="@color/tsundoku_accent" />
+            </LinearLayout>
+
+            <!-- Error card. -->
+            <LinearLayout
+                android:id="@+id/update_error_card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:background="@drawable/bg_card_error"
+                android:gravity="top"
+                android:orientation="horizontal"
+                android:padding="16dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_error" />
+
+                <TextView
+                    android:id="@+id/update_error_text"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:accessibilityLiveRegion="polite"
+                    android:lineSpacingMultiplier="1.1"
+                    android:textColor="@color/tsundoku_fg"
+                    android:textSize="15sp" />
+            </LinearLayout>
+
+            <!-- Pushes the buttons to the bottom of the sheet. -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <LinearLayout
                 android:id="@+id/update_primary"
                 android:layout_width="match_parent"
                 android:layout_height="50dp"
-                android:layout_marginTop="22dp"
+                android:layout_marginTop="24dp"
                 android:background="@drawable/bg_button"
+                android:clickable="true"
                 android:elevation="2dp"
+                android:focusable="true"
+                android:gravity="center"
                 android:minHeight="48dp"
-                android:text="@string/update_action_update"
-                android:textAllCaps="false"
-                android:textColor="@color/tsundoku_on_accent"
-                android:textSize="16sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/update_primary_icon"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginEnd="8dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_download" />
+
+                <TextView
+                    android:id="@+id/update_primary_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/update_action_update"
+                    android:textColor="@color/tsundoku_on_accent"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
             <Button
                 android:id="@+id/update_secondary"
@@ -158,6 +297,16 @@
                 android:textColor="@color/tsundoku_accent"
                 android:textSize="16sp"
                 android:visibility="gone" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:gravity="center_horizontal"
+                android:lineSpacingMultiplier="1.1"
+                android:text="@string/update_footer"
+                android:textColor="@color/tsundoku_muted"
+                android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

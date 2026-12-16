@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="tsundoku_card_bg">#F7F5F0</color>
+    <color name="tsundoku_accent_soft">#1F2D4A8A</color>
+    <color name="tsundoku_danger_soft">#1AA63232</color>
+</resources>

@@ -49,12 +49,17 @@ public class ShelfView extends View {
     private final RectF rect = new RectF();
     private final Interpolator drop = new DecelerateInterpolator(2f);
     private final int[] colors = new int[SPINE_COLORS.length];
+    private final int accent;
     private final int boardTop;
     private final int boardMid;
     private final int boardBottom;
     private float scale = 1f;
     private float timeMs = TOTAL_MS;
     private ValueAnimator animator;
+    /** One extra spine in the accent colour (an update is on its way), dropping in last. */
+    private boolean highlightNew;
+    private float newTimeMs = TOTAL_MS;
+    private ValueAnimator newAnimator;
 
     public ShelfView(Context context) {
         this(context, null);
@@ -65,9 +70,35 @@ public class ShelfView extends View {
         for (int i = 0; i < colors.length; i++) {
             colors[i] = getResources().getColor(SPINE_COLORS[i], context.getTheme());
         }
+        accent = getResources().getColor(R.color.tsundoku_accent, context.getTheme());
         boardTop = getResources().getColor(R.color.tsundoku_board_top, context.getTheme());
         boardMid = getResources().getColor(R.color.tsundoku_board_mid, context.getTheme());
         boardBottom = getResources().getColor(R.color.tsundoku_board_bottom, context.getTheme());
+    }
+
+    /** Replaces the leaning book by an upright spine in the accent colour that drops in. */
+    public void setHighlightNew(boolean highlight) {
+        if (highlight == highlightNew) {
+            return;
+        }
+        highlightNew = highlight;
+        if (newAnimator != null) {
+            newAnimator.cancel();
+            newAnimator = null;
+        }
+        newTimeMs = TOTAL_MS;
+        if (highlight && isAttachedToWindow() && animationsEnabled()) {
+            newTimeMs = 0f;
+            newAnimator = ValueAnimator.ofFloat(0f, DROP_MS + 200);
+            newAnimator.setDuration(DROP_MS + 200);
+            newAnimator.setInterpolator(null);
+            newAnimator.addUpdateListener(a -> {
+                newTimeMs = (Float) a.getAnimatedValue();
+                invalidate();
+            });
+            newAnimator.start();
+        }
+        invalidate();
     }
 
     @Override
@@ -107,6 +138,11 @@ public class ShelfView extends View {
             animator.cancel();
             animator = null;
         }
+        if (newAnimator != null) {
+            newAnimator.cancel();
+            newAnimator = null;
+        }
+        newTimeMs = TOTAL_MS;
         timeMs = TOTAL_MS;
         super.onDetachedFromWindow();
     }
@@ -135,10 +171,17 @@ public class ShelfView extends View {
             float w = Math.round(b[0] * K);
             float h = Math.round(b[1] * K);
             float lean = b[4];
+            boolean fresh = highlightNew && lean != 0f;
+            if (fresh) {
+                // The new book stands in place of the leaning one, a little taller than its neighbours.
+                lean = 0f;
+                h = Math.round(160f * K);
+            }
             if (lean != 0f) {
                 x += Math.round(128f * K * (float) Math.sin(Math.toRadians(12)));
             }
-            float p = landed(b[3]);
+            float p = fresh ? drop.getInterpolation(
+                    Math.max(0f, Math.min(1f, (newTimeMs - 150f) / DROP_MS))) : landed(b[3]);
             if (p > 0f) {
                 canvas.save();
                 float bottom = ROW_H;
@@ -151,7 +194,7 @@ public class ShelfView extends View {
                     canvas.rotate(lean * tip * tip, x, bottom);
                 }
                 paint.setAlpha(255);
-                drawSpine(canvas, x, bottom - h, w, h, colors[(int) b[2]], p, false);
+                drawSpine(canvas, x, bottom - h, w, h, fresh ? accent : colors[(int) b[2]], p, false);
                 canvas.restore();
             }
             x += w + GAP;

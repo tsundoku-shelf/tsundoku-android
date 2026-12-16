@@ -14,7 +14,14 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.text.Layout;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.LeadingMarginSpan;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -48,7 +55,18 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
     private TextView changes;
     private ScrollView changesScroll;
     private ProgressBar progress;
-    private Button primary;
+    private View progressCard;
+    private View errorCard;
+    private TextView errorText;
+    private View versions;
+    private TextView pillInstalled;
+    private View arrow;
+    private TextView pillNew;
+    private ShelfView shelf;
+    private TextView tagline;
+    private View primary;
+    private TextView primaryLabel;
+    private ImageView primaryIcon;
     private Button secondary;
 
     private boolean fromLaunch;
@@ -79,7 +97,18 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
         changes = findViewById(R.id.update_changes);
         changesScroll = findViewById(R.id.update_changes_scroll);
         progress = findViewById(R.id.update_progress);
+        progressCard = findViewById(R.id.update_progress_card);
+        errorCard = findViewById(R.id.update_error_card);
+        errorText = findViewById(R.id.update_error_text);
+        versions = findViewById(R.id.update_versions);
+        pillInstalled = findViewById(R.id.update_pill_installed);
+        arrow = findViewById(R.id.update_arrow);
+        pillNew = findViewById(R.id.update_pill_new);
+        shelf = findViewById(R.id.update_shelf);
+        tagline = findViewById(R.id.update_tagline);
         primary = findViewById(R.id.update_primary);
+        primaryLabel = findViewById(R.id.update_primary_label);
+        primaryIcon = findViewById(R.id.update_primary_icon);
         secondary = findViewById(R.id.update_secondary);
         fromLaunch = getIntent().getBooleanExtra(EXTRA_FROM_LAUNCH, false);
         fromApp = getIntent().getBooleanExtra(EXTRA_FROM_APP, false);
@@ -172,27 +201,58 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
 
     // --- states -------------------------------------------------------------------------------
 
+    /** Primary button: label, optional download icon, action. */
+    private void setPrimary(int textRes, boolean withIcon, View.OnClickListener action) {
+        primaryLabel.setText(textRes);
+        primaryIcon.setVisibility(withIcon ? View.VISIBLE : View.GONE);
+        primary.setOnClickListener(action);
+        primary.setVisibility(View.VISIBLE);
+    }
+
     private void showBusy(String text, boolean indeterminate) {
         busy = true;
         heading.setText(R.string.update_title);
+        versions.setVisibility(View.GONE);
         changesSection.setVisibility(View.GONE);
+        errorCard.setVisibility(View.GONE);
         message.setText(text);
+        progressCard.setVisibility(View.VISIBLE);
         progress.setVisibility(View.VISIBLE);
         progress.setIndeterminate(indeterminate);
         primary.setVisibility(View.GONE);
         secondary.setVisibility(View.GONE);
     }
 
+    private void showVersions(boolean offer) {
+        versions.setVisibility(View.VISIBLE);
+        if (offer) {
+            pillInstalled.setText(getString(R.string.update_pill_installed, BuildConfig.VERSION_NAME));
+            pillInstalled.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0);
+            arrow.setVisibility(View.VISIBLE);
+            pillNew.setText(getString(R.string.update_pill_new, release.versionName));
+            pillNew.setVisibility(View.VISIBLE);
+            versions.setContentDescription(getString(R.string.update_available, release.versionName,
+                    BuildConfig.VERSION_NAME));
+        } else {
+            pillInstalled.setText(getString(R.string.update_pill_current, BuildConfig.VERSION_NAME));
+            pillInstalled.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_check, 0, 0, 0);
+            arrow.setVisibility(View.GONE);
+            pillNew.setVisibility(View.GONE);
+            versions.setContentDescription(getString(R.string.update_up_to_date,
+                    BuildConfig.VERSION_NAME));
+        }
+    }
+
     private void showOffer() {
         busy = false;
         heading.setText(R.string.update_heading_available);
-        message.setText(getString(R.string.update_available, release.versionName,
-                BuildConfig.VERSION_NAME));
-        progress.setVisibility(View.GONE);
+        tagline.setText(R.string.update_tagline_available);
+        shelf.setHighlightNew(true);
+        progressCard.setVisibility(View.GONE);
+        errorCard.setVisibility(View.GONE);
+        showVersions(true);
         showChangelog();
-        primary.setText(R.string.update_action_update);
-        primary.setVisibility(View.VISIBLE);
-        primary.setOnClickListener(v -> onUpdateClicked());
+        setPrimary(R.string.update_action_update, true, v -> onUpdateClicked());
         secondary.setText(R.string.update_action_later);
         secondary.setVisibility(View.VISIBLE);
         secondary.setOnClickListener(v -> {
@@ -208,7 +268,7 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
             return;
         }
         changesTitle.setText(getString(R.string.update_whats_new, release.versionName));
-        changes.setText(text);
+        changes.setText(styleBullets(text));
         // At most 40% of the screen; the text scrolls inside.
         changesScroll.getLayoutParams().height = ViewGroup.LayoutParams.WRAP_CONTENT;
         int maxHeight = getResources().getDisplayMetrics().heightPixels * 2 / 5;
@@ -216,7 +276,7 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
                 View.MeasureSpec.makeMeasureSpec(
                         Math.max(1, getResources().getDisplayMetrics().widthPixels
                                 - 2 * getResources().getDimensionPixelSize(R.dimen.setup_padding_h)
-                                - (int) (28 * getResources().getDisplayMetrics().density)),
+                                - (int) (34 * getResources().getDisplayMetrics().density)),
                         View.MeasureSpec.AT_MOST),
                 View.MeasureSpec.UNSPECIFIED);
         if (changes.getMeasuredHeight() > maxHeight) {
@@ -225,6 +285,63 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
         changesScroll.requestLayout();
         changesScroll.scrollTo(0, 0);
         changesSection.setVisibility(View.VISIBLE);
+    }
+
+    /** Bullet lines get an accent coloured dot and a hanging indent. */
+    private CharSequence styleBullets(String text) {
+        float d = getResources().getDisplayMetrics().density;
+        int color = getResources().getColor(R.color.tsundoku_accent, getTheme());
+        SpannableStringBuilder sb = new SpannableStringBuilder();
+        String[] lines = text.split("\n", -1);
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i];
+            int start = sb.length();
+            if (line.startsWith("• ")) {
+                sb.append(line.substring(2));
+                sb.setSpan(new DotSpan(color, d), start, sb.length(),
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            } else {
+                sb.append(line);
+            }
+            if (i < lines.length - 1) {
+                sb.append('\n');
+            }
+        }
+        return sb;
+    }
+
+    /** A bullet dot in the margin of a paragraph, with the text indented behind it. */
+    private static final class DotSpan implements LeadingMarginSpan {
+        private final int color;
+        private final float density;
+
+        DotSpan(int color, float density) {
+            this.color = color;
+            this.density = density;
+        }
+
+        @Override
+        public int getLeadingMargin(boolean first) {
+            return Math.round(16 * density);
+        }
+
+        @Override
+        public void drawLeadingMargin(Canvas c, Paint p, int x, int dir, int top, int baseline,
+                                      int bottom, CharSequence text, int start, int end,
+                                      boolean first, Layout layout) {
+            if (!first) {
+                return;
+            }
+            int oldColor = p.getColor();
+            Paint.Style oldStyle = p.getStyle();
+            p.setColor(color);
+            p.setStyle(Paint.Style.FILL);
+            float r = 2.5f * density;
+            float cy = baseline - p.getTextSize() * 0.32f;
+            c.drawCircle(x + dir * (4 * density + r), cy, r, p);
+            p.setColor(oldColor);
+            p.setStyle(oldStyle);
+        }
     }
 
     /** Simple Markdown to plain text: bullets, no bold/code markers, links reduced to their text. */
@@ -250,25 +367,26 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
     private void showUpToDate() {
         busy = false;
         heading.setText(R.string.update_heading_current);
+        tagline.setText(R.string.update_tagline_current);
+        shelf.setHighlightNew(false);
         changesSection.setVisibility(View.GONE);
-        message.setText(getString(R.string.update_up_to_date, BuildConfig.VERSION_NAME));
-        progress.setVisibility(View.GONE);
-        primary.setText(R.string.update_action_close);
-        primary.setVisibility(View.VISIBLE);
-        primary.setOnClickListener(v -> leave(false));
+        progressCard.setVisibility(View.GONE);
+        errorCard.setVisibility(View.GONE);
+        showVersions(false);
+        setPrimary(R.string.update_action_back, false, v -> leave(false));
         secondary.setVisibility(View.GONE);
     }
 
     private void showError(String text, boolean canRetry) {
         busy = false;
         heading.setText(R.string.update_title);
+        versions.setVisibility(View.GONE);
         changesSection.setVisibility(View.GONE);
-        message.setText(text);
-        progress.setVisibility(View.GONE);
+        progressCard.setVisibility(View.GONE);
+        errorText.setText(text);
+        errorCard.setVisibility(View.VISIBLE);
         if (canRetry) {
-            primary.setText(R.string.update_action_retry);
-            primary.setVisibility(View.VISIBLE);
-            primary.setOnClickListener(v -> {
+            setPrimary(R.string.update_action_retry, false, v -> {
                 if (release != null) {
                     onUpdateClicked();
                 } else {
@@ -277,9 +395,7 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
             });
         } else {
             secondary.setVisibility(View.GONE);
-            primary.setText(R.string.update_action_close);
-            primary.setVisibility(View.VISIBLE);
-            primary.setOnClickListener(v -> leave(fromLaunch));
+            setPrimary(R.string.update_action_close, false, v -> leave(fromLaunch));
             return;
         }
         secondary.setText(R.string.update_action_close);
