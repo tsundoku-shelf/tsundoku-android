@@ -14,6 +14,7 @@ final class ServerStore {
     private static final String KEY_SERVER_URL = "server_url";
     private static final String KEY_BAR_LIGHT = "bar_light";
     private static final String KEY_BAR_DARK = "bar_dark";
+    private static final String KEY_THEME_SYNC_RELAUNCH = "theme_sync_relaunch";
 
     private ServerStore() {}
 
@@ -57,6 +58,18 @@ final class ServerStore {
     static void setBarColors(Context context, int light, int dark) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .edit().putInt(KEY_BAR_LIGHT, light).putInt(KEY_BAR_DARK, dark).apply();
+    }
+
+    /** Returns the wall-clock time (ms) of the last relaunch by ThemeSyncActivity, or 0 if none. */
+    static long getLastThemeSyncRelaunch(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getLong(KEY_THEME_SYNC_RELAUNCH, 0L);
+    }
+
+    /** Remembers that ThemeSyncActivity relaunched the app at {@code timeMillis}. */
+    static void setLastThemeSyncRelaunch(Context context, long timeMillis) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().putLong(KEY_THEME_SYNC_RELAUNCH, timeMillis).apply();
     }
 
     /** Forgets the stored bar colours (back to the manifest defaults). */

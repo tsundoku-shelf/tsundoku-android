@@ -20,6 +20,8 @@ import java.util.regex.Pattern;
  * on the home screen. Restart loops are prevented in the web app, which sends each colour pair only
  * once (remembered in localStorage). Colours are stored only when they changed. If the intent is
  * invalid, the app is still reopened on the stored launch URL when a server is configured.
+ * As a safety net against an old cached web app that resends the colours on every load, unchanged
+ * or invalid colours do not relaunch when the last relaunch here was less than 15 seconds ago.
  *
  * Security: this activity is exported and any app or website can fire the intent. The worst it
  * can do is change the bar colours (strictly validated hex) and reopen the app on the user's own
@@ -27,6 +29,7 @@ import java.util.regex.Pattern;
  */
 public class ThemeSyncActivity extends Activity {
     private static final Pattern HEX = Pattern.compile("^[0-9a-fA-F]{6}$");
+    private static final long LOOP_GUARD_MS = 15_000;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,6 +44,7 @@ public class ThemeSyncActivity extends Activity {
         }
         Uri data = intent == null ? null : intent.getData();
         Uri target = null;
+        boolean changed = false;
         if (data != null) {
             String urlParam = data.getQueryParameter("url");
             if (urlParam != null) {
@@ -56,8 +60,14 @@ public class ThemeSyncActivity extends Activity {
                 int[] stored = ServerStore.getBarColors(this);
                 if (stored == null || stored[0] != light || stored[1] != dark) {
                     ServerStore.setBarColors(this, light, dark);
+                    changed = true;
                 }
             }
+        }
+        long now = System.currentTimeMillis();
+        long elapsed = now - ServerStore.getLastThemeSyncRelaunch(this);
+        if (!changed && elapsed >= 0 && elapsed < LOOP_GUARD_MS) {
+            return;
         }
         if (target == null) {
             String launchUrl = ServerStore.getLaunchUrl(this);
@@ -67,6 +77,7 @@ public class ThemeSyncActivity extends Activity {
             target = Uri.parse(launchUrl);
         }
 
+        ServerStore.setLastThemeSyncRelaunch(this, now);
         Intent restart = new Intent(this, MainActivity.class);
         restart.setData(target);
         restart.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
