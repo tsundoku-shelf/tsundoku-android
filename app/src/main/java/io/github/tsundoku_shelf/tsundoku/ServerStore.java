@@ -2,6 +2,7 @@ package io.github.tsundoku_shelf.tsundoku;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.net.Uri;
 
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -11,7 +12,8 @@ import java.util.Locale;
 final class ServerStore {
     private static final String PREFS = "tsundoku";
     private static final String KEY_SERVER_URL = "server_url";
-    private static final String KEY_BAR_COLOR = "bar_color";
+    private static final String KEY_BAR_LIGHT = "bar_light";
+    private static final String KEY_BAR_DARK = "bar_dark";
 
     private ServerStore() {}
 
@@ -39,22 +41,51 @@ final class ServerStore {
         return base == null ? null : base + "/";
     }
 
-    /** Bar colour choices: 0 = automatic (phone setting), otherwise a fixed ARGB colour. */
-    static final int BAR_AUTOMATIC = 0;
-    static final int BAR_PAPER_LIGHT = 0xFFF7F5F0;
-    static final int BAR_PAPER_DARK = 0xFF1A1916;
-    static final int BAR_INK_LIGHT = 0xFF111111;
-    static final int BAR_INK_DARK = 0xFF000000;
-
-    /** Returns the chosen system bar colour (one of the BAR_* constants), default automatic. */
-    static int getBarColor(Context context) {
-        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getInt(KEY_BAR_COLOR, BAR_AUTOMATIC);
+    /**
+     * Returns the system bar colours reported by the web app as {light, dark} opaque ARGB ints
+     * (light = phone in light mode, dark = phone in dark mode), or null when none are stored.
+     */
+    static int[] getBarColors(Context context) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (!prefs.contains(KEY_BAR_LIGHT) || !prefs.contains(KEY_BAR_DARK)) {
+            return null;
+        }
+        return new int[] {prefs.getInt(KEY_BAR_LIGHT, 0), prefs.getInt(KEY_BAR_DARK, 0)};
     }
 
-    static void setBarColor(Context context, int color) {
+    /** Stores the bar colours (opaque ARGB ints) for light and dark phone mode. */
+    static void setBarColors(Context context, int light, int dark) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .edit().putInt(KEY_BAR_COLOR, color).apply();
+                .edit().putInt(KEY_BAR_LIGHT, light).putInt(KEY_BAR_DARK, dark).apply();
+    }
+
+    /** Forgets the stored bar colours (back to the manifest defaults). */
+    static void clearBarColors(Context context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().remove(KEY_BAR_LIGHT).remove(KEY_BAR_DARK).apply();
+    }
+
+    /**
+     * Returns {@code uri} when it is an https URL with the same scheme, host and port as the stored
+     * server (no user info), otherwise null.
+     */
+    static Uri sameOriginOrNull(Context context, Uri uri) {
+        String base = getBaseUrl(context);
+        if (uri == null || base == null) {
+            return null;
+        }
+        Uri server = Uri.parse(base);
+        if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getUserInfo() != null
+                || uri.getHost() == null || server.getHost() == null
+                || !uri.getHost().equalsIgnoreCase(server.getHost())
+                || effectivePort(uri) != effectivePort(server)) {
+            return null;
+        }
+        return uri;
+    }
+
+    private static int effectivePort(Uri uri) {
+        return uri.getPort() == -1 ? 443 : uri.getPort();
     }
 
     static void setBaseUrl(Context context, String baseUrl) {

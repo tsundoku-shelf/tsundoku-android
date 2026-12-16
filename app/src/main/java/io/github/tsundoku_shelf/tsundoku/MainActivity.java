@@ -33,26 +33,43 @@ public class MainActivity extends LauncherActivity {
 
     @Override
     protected Uri getLaunchingUrl() {
+        Uri intentUrl = getUrlForIntent(getIntent());
+        if (intentUrl != null) {
+            return intentUrl;
+        }
         String url = ServerStore.getLaunchUrl(this);
         // shouldLaunchImmediately() guarantees a stored URL; fall back to the manifest value anyway.
         return Uri.parse(url != null ? url : getMetadata().defaultUrl);
     }
 
+    /**
+     * Intent data (set by SetupActivity and ThemeSyncActivity) is only used when it is an https URL
+     * on the stored server; anything else is ignored and the stored launch URL is used.
+     */
     @Override
     protected Uri getUrlForIntent(Intent intent) {
-        // The app has no deep-link filters; never let an intent choose the URL. SetupActivity sets
-        // intent data only so that a running TWA is navigated to a newly chosen server.
-        return null;
+        return ServerStore.sameOriginOrNull(this, intent.getData());
     }
 
     /**
-     * Tsundoku has its own light/dark modes and themes, independent of the phone's dark mode, and
-     * Chrome ignores the page's theme-color for TWA system bars. The user therefore picks the bar
-     * colour in the setup screen; "automatic" keeps the manifest colours (which follow the phone).
+     * The default check compares against the manifest DEFAULT_URL placeholder (https://localhost/),
+     * which would reject the user's server; trust exactly the stored server's origin instead.
+     */
+    @Override
+    protected boolean isTrustedIntentUrl(Uri uri) {
+        return ServerStore.sameOriginOrNull(this, uri) != null;
+    }
+
+    /**
+     * Tsundoku has its own themes and light/dark modes, independent of the phone's dark mode, and
+     * Chrome ignores the page's theme-color for TWA system bars. The web app reports its bar colours
+     * (see ThemeSyncActivity); they are applied here to status bar, navigation bar and divider, with
+     * separate light and dark variants that Chrome picks by the phone's mode. Without stored colours
+     * the manifest defaults (Paper, following the phone) apply.
      */
     @Override
     protected TwaLauncher createTwaLauncher() {
-        final int barColor = ServerStore.getBarColor(this);
+        final int[] colors = ServerStore.getBarColors(this);
         return new TwaLauncher(this, null, (Integer) getTaskId()) {
             @Override
             public void launch(TrustedWebActivityIntentBuilder twaBuilder,
@@ -60,19 +77,25 @@ public class MainActivity extends LauncherActivity {
                     SplashScreenStrategy splashScreenStrategy,
                     Runnable completionCallback,
                     FallbackStrategy fallbackStrategy) {
-                if (barColor != ServerStore.BAR_AUTOMATIC) {
-                    CustomTabColorSchemeParams fixed = new CustomTabColorSchemeParams.Builder()
-                            .setToolbarColor(barColor)
-                            .setNavigationBarColor(barColor)
-                            .setNavigationBarDividerColor(barColor)
-                            .build();
-                    twaBuilder.setDefaultColorSchemeParams(fixed)
-                            .setColorSchemeParams(CustomTabsIntent.COLOR_SCHEME_DARK, fixed)
-                            .setColorSchemeParams(CustomTabsIntent.COLOR_SCHEME_LIGHT, fixed);
+                if (colors != null) {
+                    CustomTabColorSchemeParams light = schemeParams(colors[0]);
+                    CustomTabColorSchemeParams dark = schemeParams(colors[1]);
+                    twaBuilder.setColorScheme(CustomTabsIntent.COLOR_SCHEME_SYSTEM)
+                            .setDefaultColorSchemeParams(light)
+                            .setColorSchemeParams(CustomTabsIntent.COLOR_SCHEME_LIGHT, light)
+                            .setColorSchemeParams(CustomTabsIntent.COLOR_SCHEME_DARK, dark);
                 }
                 super.launch(twaBuilder, customTabsCallback, splashScreenStrategy,
                         completionCallback, fallbackStrategy);
             }
         };
+    }
+
+    private static CustomTabColorSchemeParams schemeParams(int color) {
+        return new CustomTabColorSchemeParams.Builder()
+                .setToolbarColor(color)
+                .setNavigationBarColor(color)
+                .setNavigationBarDividerColor(color)
+                .build();
     }
 }
