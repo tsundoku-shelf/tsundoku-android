@@ -25,6 +25,19 @@ Licensed under AGPL-3.0-only, see [LICENSE](LICENSE).
 Address handling: input is trimmed, `https://` is added when missing, path/query are dropped. Plain
 `http://` is refused: a TWA needs HTTPS and the app disables cleartext traffic.
 
+## System bar colours
+
+Chrome colours a TWA's status and navigation bars only from the launching intent and ignores the page's
+`theme-color`. So the Tsundoku web app reports its colours: when the theme or light/dark mode changes it navigates to
+
+    intent://bar?light=RRGGBB&dark=RRGGBB&url=<percent-encoded page URL>#Intent;scheme=tsundoku;package=io.github.tsundoku_shelf.tsundoku;end
+
+`light` is the bar colour while the phone is in light mode, `dark` while it is dark (equal for a fixed Tsundoku
+mode, different for "system"); hex without `#`, 6 digits. `ThemeSyncActivity` stores the colours and, if they
+changed, restarts the TWA on `url` (accepted only on the configured server, else the start page) so Chrome
+applies them. Until a server reports colours, the manifest defaults (Paper, following the phone) are used.
+Colours are cleared when you change server. Any app can send this intent; the effect is limited to bar colours.
+
 ## Build
 
 Requirements: JDK 17 or newer and the Android SDK (platform 36). Then:

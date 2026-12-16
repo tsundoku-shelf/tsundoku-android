@@ -168,6 +168,10 @@ public class SetupActivity extends Activity {
     }
 
     private void finishSetup(String base) {
+        if (!base.equals(ServerStore.getBaseUrl(this))) {
+            // A different server may use a different theme; it reports its colours again.
+            ServerStore.clearBarColors(this);
+        }
         ServerStore.setBaseUrl(this, base);
         Intent launch = new Intent(this, MainActivity.class);
         launch.setData(Uri.parse(base + "/")); // makes a running TWA navigate to the new server

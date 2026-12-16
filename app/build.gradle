@@ -7,6 +7,10 @@ plugins {
 def appVersionName = (findProperty('versionName') ?: '0.0.0-dev').toString()
 def appVersionCode = Integer.parseInt((findProperty('versionCode') ?: '1').toString())
 
+// Bar colour test modes (MainActivity reads barmode/light/dark intent extras). Only enabled for PR
+// test builds: -PbarExperiments=true.
+def barExperiments = (findProperty('barExperiments') ?: 'false').toString().toBoolean()
+
 // Release signing comes from the environment (CI secrets). Without it the release build stays unsigned.
 def keystorePath = System.getenv('ANDROID_KEYSTORE_PATH')
 def hasSigning = keystorePath != null && !keystorePath.isEmpty() && file(keystorePath).isFile()
@@ -21,6 +25,11 @@ android {
         targetSdk 36
         versionCode appVersionCode
         versionName appVersionName
+        buildConfigField 'boolean', 'BAR_EXPERIMENTS', barExperiments.toString()
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     signingConfigs {
