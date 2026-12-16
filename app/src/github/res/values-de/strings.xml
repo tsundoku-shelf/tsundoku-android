@@ -11,11 +11,6 @@
     <string name="update_up_to_date">Du bist auf dem neuesten Stand (Version %1$s).</string>
     <string name="update_action_update">Aktualisieren</string>
     <string name="update_action_later">Später</string>
-    <string name="update_tagline_available">Neue Seiten für dein Regal.</string>
-    <string name="update_tagline_current">Dein Regal ist auf dem neuesten Stand.</string>
-    <string name="update_pill_installed">Installiert %1$s</string>
-    <string name="update_pill_new">Neu %1$s</string>
-    <string name="update_pill_current">%1$s · aktuell</string>
     <string name="update_action_back">Zurück zu Tsundoku</string>
     <string name="update_footer">Updates kommen von GitHub und werden vor der Installation geprüft.</string>
     <string name="update_action_close">Schließen</string>
@@ -31,4 +26,7 @@
     <string name="update_error_bad_release">Das neueste Release konnte nicht gelesen werden oder enthält keine App-Datei.</string>
     <string name="update_error_checksum">Der Download ist beschädigt: Die Prüfsumme stimmt nicht überein. Es wurde nichts installiert.</string>
     <string name="update_error_install">Das Update konnte nicht installiert werden: %1$s</string>
+    <string name="update_label_installed">Installiert</string>
+    <string name="update_label_available">Verfügbar</string>
+    <string name="update_status_current">Aktuell</string>
 </resources>

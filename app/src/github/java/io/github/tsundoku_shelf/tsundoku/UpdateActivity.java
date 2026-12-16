@@ -36,7 +36,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Full-screen update screen of the GitHub APK (styled like the setup screen): offers a known update
+ * Full-screen update screen of the GitHub APK (styled like the Tsundoku web app: app bar and cards): offers a known update
  * at launch (EXTRA_FROM_LAUNCH) or, started from the "Check for updates" shortcut or the web app
  * (EXTRA_FROM_APP, which also relaunches the app when closed), checks right away. Downloads, verifies and
  * installs through PackageInstaller.
@@ -59,11 +59,11 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
     private View errorCard;
     private TextView errorText;
     private View versions;
-    private TextView pillInstalled;
-    private View arrow;
-    private TextView pillNew;
-    private ShelfView shelf;
-    private TextView tagline;
+    private TextView valueInstalled;
+    private View statusCurrent;
+    private View rowAvailable;
+    private TextView valueNew;
+    private ImageView icon;
     private View primary;
     private TextView primaryLabel;
     private ImageView primaryIcon;
@@ -89,7 +89,12 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
                     });
         }
         setContentView(R.layout.activity_update);
-        applyInsets(findViewById(R.id.update_root), findViewById(R.id.update_scene));
+        applyInsets(findViewById(R.id.update_root), findViewById(R.id.update_header));
+        findViewById(R.id.update_close).setOnClickListener(v -> {
+            if (!busy) {
+                leave(false);
+            }
+        });
         heading = findViewById(R.id.update_heading);
         message = findViewById(R.id.update_message);
         changesSection = findViewById(R.id.update_changes_section);
@@ -101,11 +106,11 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
         errorCard = findViewById(R.id.update_error_card);
         errorText = findViewById(R.id.update_error_text);
         versions = findViewById(R.id.update_versions);
-        pillInstalled = findViewById(R.id.update_pill_installed);
-        arrow = findViewById(R.id.update_arrow);
-        pillNew = findViewById(R.id.update_pill_new);
-        shelf = findViewById(R.id.update_shelf);
-        tagline = findViewById(R.id.update_tagline);
+        valueInstalled = findViewById(R.id.update_value_installed);
+        statusCurrent = findViewById(R.id.update_status_current);
+        rowAvailable = findViewById(R.id.update_row_available);
+        valueNew = findViewById(R.id.update_value_new);
+        icon = findViewById(R.id.update_icon);
         primary = findViewById(R.id.update_primary);
         primaryLabel = findViewById(R.id.update_primary_label);
         primaryIcon = findViewById(R.id.update_primary_icon);
@@ -139,12 +144,12 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
 
     /** targetSdk 36 draws edge-to-edge: pad the content by system bars, cutout and keyboard. */
     @SuppressWarnings("deprecation")
-    private void applyInsets(View root, View scene) {
+    private void applyInsets(View root, View header) {
         final int left = root.getPaddingLeft();
         final int top = root.getPaddingTop();
         final int right = root.getPaddingRight();
         final int bottom = root.getPaddingBottom();
-        final int sceneTop = scene.getPaddingTop();
+        final int headerTop = header.getPaddingTop();
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             int l;
             int t;
@@ -163,10 +168,10 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
                 r = insets.getSystemWindowInsetRight();
                 b = insets.getSystemWindowInsetBottom();
             }
-            // The scene band reaches under the status bar; the rest is padded.
+            // The app bar reaches under the status bar; the rest is padded.
             v.setPadding(left + l, top, right + r, bottom + b);
-            scene.setPadding(scene.getPaddingLeft(), sceneTop + t, scene.getPaddingRight(),
-                    scene.getPaddingBottom());
+            header.setPadding(header.getPaddingLeft(), headerTop + t, header.getPaddingRight(),
+                    header.getPaddingBottom());
             return insets;
         });
         root.requestApplyInsets();
@@ -209,9 +214,16 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
         primary.setVisibility(View.VISIBLE);
     }
 
+    /** Icon in the tile of the card header, tinted in the given colour. */
+    private void setIcon(int drawableRes, int colorRes) {
+        icon.setImageResource(drawableRes);
+        icon.setImageTintList(getColorStateList(colorRes));
+    }
+
     private void showBusy(String text, boolean indeterminate) {
         busy = true;
         heading.setText(R.string.update_title);
+        setIcon(R.drawable.ic_download, R.color.tsundoku_accent);
         versions.setVisibility(View.GONE);
         changesSection.setVisibility(View.GONE);
         errorCard.setVisibility(View.GONE);
@@ -225,19 +237,16 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
 
     private void showVersions(boolean offer) {
         versions.setVisibility(View.VISIBLE);
+        valueInstalled.setText(BuildConfig.VERSION_NAME);
         if (offer) {
-            pillInstalled.setText(getString(R.string.update_pill_installed, BuildConfig.VERSION_NAME));
-            pillInstalled.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0);
-            arrow.setVisibility(View.VISIBLE);
-            pillNew.setText(getString(R.string.update_pill_new, release.versionName));
-            pillNew.setVisibility(View.VISIBLE);
+            statusCurrent.setVisibility(View.GONE);
+            rowAvailable.setVisibility(View.VISIBLE);
+            valueNew.setText(release.versionName);
             versions.setContentDescription(getString(R.string.update_available, release.versionName,
                     BuildConfig.VERSION_NAME));
         } else {
-            pillInstalled.setText(getString(R.string.update_pill_current, BuildConfig.VERSION_NAME));
-            pillInstalled.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_check, 0, 0, 0);
-            arrow.setVisibility(View.GONE);
-            pillNew.setVisibility(View.GONE);
+            statusCurrent.setVisibility(View.VISIBLE);
+            rowAvailable.setVisibility(View.GONE);
             versions.setContentDescription(getString(R.string.update_up_to_date,
                     BuildConfig.VERSION_NAME));
         }
@@ -246,8 +255,7 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
     private void showOffer() {
         busy = false;
         heading.setText(R.string.update_heading_available);
-        tagline.setText(R.string.update_tagline_available);
-        shelf.setHighlightNew(true);
+        setIcon(R.drawable.ic_download, R.color.tsundoku_accent);
         progressCard.setVisibility(View.GONE);
         errorCard.setVisibility(View.GONE);
         showVersions(true);
@@ -275,8 +283,9 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
         changes.measure(
                 View.MeasureSpec.makeMeasureSpec(
                         Math.max(1, getResources().getDisplayMetrics().widthPixels
-                                - 2 * getResources().getDimensionPixelSize(R.dimen.setup_padding_h)
-                                - (int) (34 * getResources().getDisplayMetrics().density)),
+                                - 2 * getResources().getDimensionPixelSize(R.dimen.update_padding_h)
+                                - 2 * getResources().getDimensionPixelSize(R.dimen.update_card_padding)
+                                - 2 * (int) getResources().getDisplayMetrics().density),
                         View.MeasureSpec.AT_MOST),
                 View.MeasureSpec.UNSPECIFIED);
         if (changes.getMeasuredHeight() > maxHeight) {
@@ -367,8 +376,7 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
     private void showUpToDate() {
         busy = false;
         heading.setText(R.string.update_heading_current);
-        tagline.setText(R.string.update_tagline_current);
-        shelf.setHighlightNew(false);
+        setIcon(R.drawable.ic_check, R.color.tsundoku_accent);
         changesSection.setVisibility(View.GONE);
         progressCard.setVisibility(View.GONE);
         errorCard.setVisibility(View.GONE);
@@ -380,6 +388,7 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
     private void showError(String text, boolean canRetry) {
         busy = false;
         heading.setText(R.string.update_title);
+        setIcon(R.drawable.ic_error, R.color.tsundoku_danger);
         versions.setVisibility(View.GONE);
         changesSection.setVisibility(View.GONE);
         progressCard.setVisibility(View.GONE);
