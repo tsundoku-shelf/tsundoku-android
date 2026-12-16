@@ -12,5 +12,5 @@
     <string name="setup_error_unreachable">The server could not be reached. Check the address and your connection.</string>
     <string name="setup_error_not_tsundoku">This address does not belong to a Tsundoku server.</string>
     <string name="shortcut_change_server">Change server</string>
-    <string name="shortcut_change_server_long">Change server address</string>
+    <string name="shortcut_change_server_long">Change server</string>
 </resources>
