@@ -24,10 +24,13 @@ import java.util.regex.Pattern;
 
 /** Network side of the updater (GitHub APK only): release lookup, download, checksum. */
 final class UpdateClient {
+    /** Release assets must come from this repository's release downloads. */
+    private static final String DOWNLOAD_PREFIX =
+            "https://github.com/tsundoku-shelf/tsundoku-android/releases/download/";
     static final String LATEST_URL =
             "https://api.github.com/repos/tsundoku-shelf/tsundoku-android/releases/latest";
     private static final int TIMEOUT_MS = 10_000;
-    private static final Pattern TAG = Pattern.compile("^v?(\\d+)\\.(\\d+)\\.(\\d+)(?:[-+].*)?$");
+    private static final Pattern TAG = Pattern.compile("^v?(\\d{1,5})\\.(\\d{1,2})\\.(\\d{1,2})(?:[-+].*)?$");
 
     /** Error with a user-readable message resource. */
     static final class UpdateException extends Exception {
@@ -110,6 +113,10 @@ final class UpdateClient {
             int major = Integer.parseInt(m.group(1));
             int minor = Integer.parseInt(m.group(2));
             int patch = Integer.parseInt(m.group(3));
+            // versionCode = major * 10000 + minor * 100 + patch, so each part has a fixed range.
+            if (major < 0 || major > 20000 || minor < 0 || minor > 99 || patch < 0 || patch > 99) {
+                throw new UpdateException(R.string.update_error_bad_release);
+            }
             String version = major + "." + minor + "." + patch;
             String apkName = "tsundoku_" + version + "_android.apk";
             String apkUrl = null;
@@ -126,7 +133,7 @@ final class UpdateClient {
                 }
             }
             if (apkUrl == null || sumsUrl == null
-                    || !apkUrl.startsWith("https://") || !sumsUrl.startsWith("https://")) {
+                    || !apkUrl.startsWith(DOWNLOAD_PREFIX) || !sumsUrl.startsWith(DOWNLOAD_PREFIX)) {
                 throw new UpdateException(R.string.update_error_bad_release);
             }
             return new Release(version, major * 10000 + minor * 100 + patch, apkName, apkUrl, sumsUrl);
