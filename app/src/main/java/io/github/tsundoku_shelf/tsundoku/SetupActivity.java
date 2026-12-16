@@ -6,6 +6,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.KeyEvent;
+import android.window.OnBackInvokedDispatcher;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.inputmethod.EditorInfo;
@@ -26,6 +27,9 @@ import java.nio.charset.StandardCharsets;
 
 /** Asks for the address of the user's Tsundoku server, checks it, and opens it. */
 public class SetupActivity extends Activity {
+    /** Set by AppActionActivity: the web app asked for this screen (its browser tab is gone). */
+    static final String EXTRA_FROM_APP = "io.github.tsundoku_shelf.tsundoku.FROM_APP";
+
     private static final int TIMEOUT_MS = 8000;
     private static final int MAX_BODY_BYTES = 4096;
 
@@ -33,18 +37,32 @@ public class SetupActivity extends Activity {
     private Button connectButton;
     private ProgressBar progress;
     private TextView errorView;
+    private Button cancelButton;
     private boolean checking;
+    private boolean hasServer;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Back leaves like "Cancel" when a server exists (reopening the app). Before Android 13
+        // this is handled in onKeyUp.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::leave);
+        }
         setContentView(R.layout.activity_setup);
+        hasServer = ServerStore.getBaseUrl(this) != null;
 
         View root = findViewById(R.id.setup_root);
         urlInput = findViewById(R.id.setup_url);
         connectButton = findViewById(R.id.setup_connect);
         progress = findViewById(R.id.setup_progress);
         errorView = findViewById(R.id.setup_error);
+        cancelButton = findViewById(R.id.setup_cancel);
+        if (hasServer) {
+            cancelButton.setVisibility(View.VISIBLE);
+            cancelButton.setOnClickListener(v -> leave());
+        }
 
         applyInsets(root, findViewById(R.id.setup_scene));
 
@@ -66,6 +84,24 @@ public class SetupActivity extends Activity {
             }
             return false;
         });
+    }
+
+    @Override
+    public boolean onKeyUp(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_BACK && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+                && event.isTracking() && !event.isCanceled()) {
+            leave();
+            return true;
+        }
+        return super.onKeyUp(keyCode, event);
+    }
+
+    /** Leaves without changing the server; with a stored server, continues into the app. */
+    private void leave() {
+        if (hasServer) {
+            startActivity(MainActivity.relaunchIntent(this));
+        }
+        finish();
     }
 
     /** targetSdk 36 draws edge-to-edge: pad the content by system bars, cutout and keyboard. */
@@ -187,6 +223,7 @@ public class SetupActivity extends Activity {
     private void setChecking(boolean value) {
         checking = value;
         connectButton.setEnabled(!value);
+        cancelButton.setEnabled(!value);
         connectButton.setAlpha(value ? 0.6f : 1f);
         urlInput.setEnabled(!value);
         progress.setVisibility(value ? View.VISIBLE : View.GONE);

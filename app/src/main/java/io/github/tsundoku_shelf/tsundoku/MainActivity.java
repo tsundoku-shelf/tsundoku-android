@@ -1,5 +1,6 @@
 package io.github.tsundoku_shelf.tsundoku;
 
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.util.Log;
@@ -26,6 +27,15 @@ import java.util.regex.Pattern;
  */
 public class MainActivity extends LauncherActivity {
     private static final Pattern HEX = Pattern.compile("^[0-9a-fA-F]{6}$");
+
+    /** Normal launch of the app without the update prompt (used after our own screens close). */
+    static Intent relaunchIntent(Context context) {
+        return new Intent(context, MainActivity.class)
+                .setAction(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .putExtra(Updater.EXTRA_SKIP_PROMPT, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    }
 
     @Override
     protected boolean shouldLaunchImmediately() {

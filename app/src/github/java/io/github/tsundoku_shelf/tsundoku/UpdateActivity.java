@@ -10,8 +10,10 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
@@ -27,16 +29,19 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Dialog-style screen of the GitHub APK: offers a known update at launch (EXTRA_FROM_LAUNCH) or,
- * started from the "Check for updates" shortcut, checks right away. Downloads, verifies and
+ * Full-screen update screen of the GitHub APK (styled like the setup screen): offers a known update
+ * at launch (EXTRA_FROM_LAUNCH) or, started from the "Check for updates" shortcut or the web app
+ * (EXTRA_FROM_APP, which also relaunches the app when closed), checks right away. Downloads, verifies and
  * installs through PackageInstaller.
  */
 public class UpdateActivity extends Activity implements InstallReceiver.Listener {
     static final String EXTRA_FROM_LAUNCH = "io.github.tsundoku_shelf.tsundoku.FROM_LAUNCH";
+    static final String EXTRA_FROM_APP = "io.github.tsundoku_shelf.tsundoku.FROM_APP";
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Handler ui = new Handler(Looper.getMainLooper());
 
+    private TextView heading;
     private TextView message;
     private View changesSection;
     private TextView changesTitle;
@@ -47,6 +52,7 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
     private Button secondary;
 
     private boolean fromLaunch;
+    private boolean fromApp;
     private boolean busy;
     private boolean awaitingPermission;
     private UpdateClient.Release release;
@@ -65,7 +71,8 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
                     });
         }
         setContentView(R.layout.activity_update);
-        setFinishOnTouchOutside(false);
+        applyInsets(findViewById(R.id.update_root), findViewById(R.id.update_scene));
+        heading = findViewById(R.id.update_heading);
         message = findViewById(R.id.update_message);
         changesSection = findViewById(R.id.update_changes_section);
         changesTitle = findViewById(R.id.update_changes_title);
@@ -75,6 +82,7 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
         primary = findViewById(R.id.update_primary);
         secondary = findViewById(R.id.update_secondary);
         fromLaunch = getIntent().getBooleanExtra(EXTRA_FROM_LAUNCH, false);
+        fromApp = getIntent().getBooleanExtra(EXTRA_FROM_APP, false);
         InstallReceiver.setListener(this);
 
         if (savedInstanceState != null) {
@@ -87,6 +95,52 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
         } else {
             startCheck();
         }
+    }
+
+    /** Before Android 13, back leaves like "Later" (see the callback in onCreate). */
+    @Override
+    public boolean onKeyUp(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_BACK && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+                && !busy && event.isTracking() && !event.isCanceled()) {
+            leave(false);
+            return true;
+        }
+        return super.onKeyUp(keyCode, event);
+    }
+
+    /** targetSdk 36 draws edge-to-edge: pad the content by system bars, cutout and keyboard. */
+    @SuppressWarnings("deprecation")
+    private void applyInsets(View root, View scene) {
+        final int left = root.getPaddingLeft();
+        final int top = root.getPaddingTop();
+        final int right = root.getPaddingRight();
+        final int bottom = root.getPaddingBottom();
+        final int sceneTop = scene.getPaddingTop();
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            int l;
+            int t;
+            int r;
+            int b;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                android.graphics.Insets i = insets.getInsets(WindowInsets.Type.systemBars()
+                        | WindowInsets.Type.displayCutout());
+                l = i.left;
+                t = i.top;
+                r = i.right;
+                b = i.bottom;
+            } else {
+                l = insets.getSystemWindowInsetLeft();
+                t = insets.getSystemWindowInsetTop();
+                r = insets.getSystemWindowInsetRight();
+                b = insets.getSystemWindowInsetBottom();
+            }
+            // The scene band reaches under the status bar; the rest is padded.
+            v.setPadding(left + l, top, right + r, bottom + b);
+            scene.setPadding(scene.getPaddingLeft(), sceneTop + t, scene.getPaddingRight(),
+                    scene.getPaddingBottom());
+            return insets;
+        });
+        root.requestApplyInsets();
     }
 
     @Override
@@ -120,6 +174,7 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
 
     private void showBusy(String text, boolean indeterminate) {
         busy = true;
+        heading.setText(R.string.update_title);
         changesSection.setVisibility(View.GONE);
         message.setText(text);
         progress.setVisibility(View.VISIBLE);
@@ -130,6 +185,7 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
 
     private void showOffer() {
         busy = false;
+        heading.setText(R.string.update_heading_available);
         message.setText(getString(R.string.update_available, release.versionName,
                 BuildConfig.VERSION_NAME));
         progress.setVisibility(View.GONE);
@@ -153,13 +209,14 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
         }
         changesTitle.setText(getString(R.string.update_whats_new, release.versionName));
         changes.setText(text);
-        // At most half of the screen; the text scrolls inside.
+        // At most 40% of the screen; the text scrolls inside.
         changesScroll.getLayoutParams().height = ViewGroup.LayoutParams.WRAP_CONTENT;
-        int maxHeight = getResources().getDisplayMetrics().heightPixels / 2;
+        int maxHeight = getResources().getDisplayMetrics().heightPixels * 2 / 5;
         changes.measure(
                 View.MeasureSpec.makeMeasureSpec(
                         Math.max(1, getResources().getDisplayMetrics().widthPixels
-                                - (int) (48 * getResources().getDisplayMetrics().density)),
+                                - 2 * getResources().getDimensionPixelSize(R.dimen.setup_padding_h)
+                                - (int) (28 * getResources().getDisplayMetrics().density)),
                         View.MeasureSpec.AT_MOST),
                 View.MeasureSpec.UNSPECIFIED);
         if (changes.getMeasuredHeight() > maxHeight) {
@@ -192,17 +249,19 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
 
     private void showUpToDate() {
         busy = false;
+        heading.setText(R.string.update_heading_current);
         changesSection.setVisibility(View.GONE);
         message.setText(getString(R.string.update_up_to_date, BuildConfig.VERSION_NAME));
         progress.setVisibility(View.GONE);
-        primary.setVisibility(View.GONE);
-        secondary.setText(R.string.update_action_close);
-        secondary.setVisibility(View.VISIBLE);
-        secondary.setOnClickListener(v -> leave(false));
+        primary.setText(R.string.update_action_close);
+        primary.setVisibility(View.VISIBLE);
+        primary.setOnClickListener(v -> leave(false));
+        secondary.setVisibility(View.GONE);
     }
 
     private void showError(String text, boolean canRetry) {
         busy = false;
+        heading.setText(R.string.update_title);
         changesSection.setVisibility(View.GONE);
         message.setText(text);
         progress.setVisibility(View.GONE);
@@ -217,21 +276,24 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
                 }
             });
         } else {
-            primary.setVisibility(View.GONE);
+            secondary.setVisibility(View.GONE);
+            primary.setText(R.string.update_action_close);
+            primary.setVisibility(View.VISIBLE);
+            primary.setOnClickListener(v -> leave(fromLaunch));
+            return;
         }
         secondary.setText(R.string.update_action_close);
         secondary.setVisibility(View.VISIBLE);
         secondary.setOnClickListener(v -> leave(fromLaunch));
     }
 
-    /** Closes this screen; when it replaced the launch, continues into the app. */
+    /**
+     * Closes this screen. When it replaced the launch ({@code openApp}) or was requested by the
+     * web app (whose tab is gone), it continues into the app.
+     */
     private void leave(boolean openApp) {
-        if (openApp && fromLaunch) {
-            Intent launch = new Intent(this, MainActivity.class)
-                    .setAction(Intent.ACTION_MAIN)
-                    .addCategory(Intent.CATEGORY_LAUNCHER)
-                    .putExtra(Updater.EXTRA_SKIP_PROMPT, true);
-            startActivity(launch);
+        if ((openApp && fromLaunch) || fromApp) {
+            startActivity(MainActivity.relaunchIntent(this));
         }
         finish();
     }

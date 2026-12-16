@@ -8,8 +8,9 @@
     <string name="setup_caption"><b>積ん読</b> tsundoku: buying reading material and letting it pile up unread.</string>
     <string name="setup_url_label">Server address</string>
     <string name="setup_connect">Connect</string>
+    <string name="setup_cancel">Cancel</string>
     <string name="setup_checking">Connecting…</string>
-    <string name="setup_note">The server must be reachable over HTTPS. You can change the address later with the \"Change server\" shortcut (long-press the app icon).</string>
+    <string name="setup_note">The server must be reachable over HTTPS. You can change the address later in Tsundoku's settings (Android app) or with the \"Change server\" shortcut (long-press the app icon).</string>
     <string name="setup_error_invalid">This does not look like a valid server address.</string>
     <string name="setup_error_http">Plain HTTP is not supported. Please use an address starting with https://.</string>
     <string name="setup_error_unreachable">The server could not be reached. Check the address and your connection.</string>

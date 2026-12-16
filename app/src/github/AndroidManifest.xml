@@ -11,7 +11,7 @@
             android:exported="false"
             android:label="@string/update_title"
             android:taskAffinity=""
-            android:theme="@style/Theme.Tsundoku.Dialog" />
+            android:theme="@style/Theme.Tsundoku" />
 
         <receiver
             android:name=".InstallReceiver"

@@ -163,6 +163,19 @@
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
+            <Button
+                android:id="@+id/setup_cancel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:background="@null"
+                android:minHeight="48dp"
+                android:text="@string/setup_cancel"
+                android:textAllCaps="false"
+                android:textColor="@color/tsundoku_accent"
+                android:textSize="16sp"
+                android:visibility="gone" />
+
             <ProgressBar
                 android:id="@+id/setup_progress"
                 android:layout_width="wrap_content"

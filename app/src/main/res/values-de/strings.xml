@@ -6,8 +6,9 @@
     <string name="setup_caption"><b>積ん読</b> tsundoku: Lesestoff anschaffen und ungelesen stapeln.</string>
     <string name="setup_url_label">Serveradresse</string>
     <string name="setup_connect">Verbinden</string>
+    <string name="setup_cancel">Abbrechen</string>
     <string name="setup_checking">Verbinde …</string>
-    <string name="setup_note">Der Server muss über HTTPS erreichbar sein. Die Adresse kannst du später über die Verknüpfung „Server wechseln“ ändern (App-Symbol lange drücken).</string>
+    <string name="setup_note">Der Server muss über HTTPS erreichbar sein. Die Adresse kannst du später in den Einstellungen von Tsundoku (Android-App) oder über die Verknüpfung „Server wechseln“ ändern (App-Symbol lange drücken).</string>
     <string name="setup_error_invalid">Das sieht nicht nach einer gültigen Serveradresse aus.</string>
     <string name="setup_error_http">Unverschlüsseltes HTTP wird nicht unterstützt. Verwende eine Adresse, die mit https:// beginnt.</string>
     <string name="setup_error_unreachable">Der Server ist nicht erreichbar. Prüfe die Adresse und deine Verbindung.</string>

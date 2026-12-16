@@ -101,6 +101,19 @@ final class Updater {
     }
 
     /**
+     * Opens the update screen in "check now" mode. With {@code fromApp} (requested by the web app,
+     * whose tab the browser closed) closing the screen relaunches the app.
+     */
+    static void openUpdateScreen(Activity activity, boolean fromApp) {
+        Intent intent = new Intent(activity, UpdateActivity.class)
+                .putExtra(UpdateActivity.EXTRA_FROM_APP, fromApp);
+        if (fromApp) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        }
+        activity.startActivity(intent);
+    }
+
+    /**
      * Called from MainActivity on a normal launcher start. Starts the update prompt and returns
      * true when a newer version is known and was not postponed; the caller then finishes itself.
      */

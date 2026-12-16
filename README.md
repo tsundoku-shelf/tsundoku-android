@@ -19,7 +19,7 @@ Licensed under AGPL-3.0-only, see [LICENSE](LICENSE).
   - `SetupActivity`: native setup screen (address input, validation, error messages).
   - `ServerStore`: stored server URL (SharedPreferences) and input normalisation.
 - `app/src/main/res/`: layouts, themes (light/dark), strings (English, German), adaptive icon, the
-  "Change server" static shortcut (`xml/shortcuts.xml`; long-press the app icon).
+  "Change server" and "Check for updates" static shortcuts (`xml/shortcuts.xml`; long-press the app icon).
 - `.github/workflows/`: CI (debug build + lint) and release (signed APK + AAB).
 
 Address handling: input is trimmed, `https://` is added when missing, path/query are dropped. Plain

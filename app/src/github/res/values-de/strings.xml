@@ -3,6 +3,8 @@
     <string name="shortcut_check_updates">Nach Updates suchen</string>
     <string name="shortcut_check_updates_long">Nach App-Updates suchen</string>
     <string name="update_title">App-Update</string>
+    <string name="update_heading_available">Update verfügbar</string>
+    <string name="update_heading_current">Alles aktuell</string>
     <string name="update_checking">Suche nach Updates…</string>
     <string name="update_available">Version %1$s ist verfügbar (installiert: %2$s).</string>
     <string name="update_whats_new">Neu in Version %1$s</string>
