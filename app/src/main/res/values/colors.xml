@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tsundoku "Papier" theme, light. values-night/colors.xml has the dark variants. -->
+    <color name="tsundoku_bg">#F7F5F0</color>
+    <color name="tsundoku_fg">#22211F</color>
+    <color name="tsundoku_muted">#5F5B53</color>
+    <color name="tsundoku_accent">#2D4A8A</color>
+    <color name="tsundoku_on_accent">#FFFFFF</color>
+    <color name="tsundoku_input_bg">#FFFFFF</color>
+    <color name="tsundoku_input_border">#8A8478</color>
+    <color name="tsundoku_danger">#A63232</color>
+
+    <!-- System bar colors for the TWA (fixed per scheme, independent of the night qualifier). -->
+    <color name="twa_bar_light">#F7F5F0</color>
+    <color name="twa_bar_dark">#1A1916</color>
+
+    <!-- Launcher icon background. -->
+    <color name="ic_launcher_background">#1B1A22</color>
+</resources>

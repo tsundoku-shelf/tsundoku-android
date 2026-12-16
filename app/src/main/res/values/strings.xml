@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Tsundoku</string>
+    <string name="setup_hint" translatable="false">https://books.example.com</string>
+    <string name="setup_intro">Tsundoku is a self-hosted library for your ebooks, manga and comics. Enter the address of your server to get started.</string>
+    <string name="setup_url_label">Server address</string>
+    <string name="setup_connect">Connect</string>
+    <string name="setup_checking">Connecting…</string>
+    <string name="setup_note">The server must be reachable over HTTPS. You can change the address later with the \"Change server\" shortcut (long-press the app icon).</string>
+    <string name="setup_error_invalid">This does not look like a valid server address.</string>
+    <string name="setup_error_http">Plain HTTP is not supported. Please use an address starting with https://.</string>
+    <string name="setup_error_unreachable">The server could not be reached. Check the address and your connection.</string>
+    <string name="setup_error_not_tsundoku">This address does not belong to a Tsundoku server.</string>
+    <string name="shortcut_change_server">Change server</string>
+    <string name="shortcut_change_server_long">Change server address</string>
+</resources>
