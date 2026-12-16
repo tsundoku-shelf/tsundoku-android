@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased (1.0.0)
+## 1.0.1
+
+- Fix a crash right after connecting to a server: the site settings component that the TWA launcher enables on every start was not declared.
+
+## 1.0.0
 
 - Initial release: Trusted Web Activity wrapper for any self-hosted Tsundoku server.
 - Setup screen with server address validation (`/api/v1/health`), English and German.
