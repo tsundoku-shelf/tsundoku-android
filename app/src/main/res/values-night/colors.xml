@@ -8,4 +8,10 @@
     <color name="tsundoku_input_bg">#1F1D1A</color>
     <color name="tsundoku_input_border">#6B665C</color>
     <color name="tsundoku_danger">#E5837A</color>
+    <color name="tsundoku_surface">#24221E</color>
+    <color name="tsundoku_scene_bg">#2A2621</color>
+    <color name="tsundoku_field_border">#45403A</color>
+    <color name="tsundoku_board_top">#6B5338</color>
+    <color name="tsundoku_board_mid">#574229</color>
+    <color name="tsundoku_board_bottom">#45331F</color>
 </resources>

@@ -46,7 +46,7 @@ public class SetupActivity extends Activity {
         progress = findViewById(R.id.setup_progress);
         errorView = findViewById(R.id.setup_error);
 
-        applyInsets(root);
+        applyInsets(root, findViewById(R.id.setup_scene));
 
         if (savedInstanceState == null) {
             String current = ServerStore.getBaseUrl(this);
@@ -70,11 +70,12 @@ public class SetupActivity extends Activity {
 
     /** targetSdk 36 draws edge-to-edge: pad the content by system bars, cutout and keyboard. */
     @SuppressWarnings("deprecation")
-    private void applyInsets(View root) {
+    private void applyInsets(View root, View scene) {
         final int left = root.getPaddingLeft();
         final int top = root.getPaddingTop();
         final int right = root.getPaddingRight();
         final int bottom = root.getPaddingBottom();
+        final int sceneTop = scene.getPaddingTop();
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             int l;
             int t;
@@ -93,7 +94,10 @@ public class SetupActivity extends Activity {
                 r = insets.getSystemWindowInsetRight();
                 b = insets.getSystemWindowInsetBottom();
             }
-            v.setPadding(left + l, top + t, right + r, bottom + b);
+            // The scene band reaches under the status bar; the rest is padded.
+            v.setPadding(left + l, top, right + r, bottom + b);
+            scene.setPadding(scene.getPaddingLeft(), sceneTop + t, scene.getPaddingRight(),
+                    scene.getPaddingBottom());
             return insets;
         });
         root.requestApplyInsets();
@@ -183,6 +187,7 @@ public class SetupActivity extends Activity {
     private void setChecking(boolean value) {
         checking = value;
         connectButton.setEnabled(!value);
+        connectButton.setAlpha(value ? 0.6f : 1f);
         urlInput.setEnabled(!value);
         progress.setVisibility(value ? View.VISIBLE : View.GONE);
         if (value) {

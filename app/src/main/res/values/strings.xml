@@ -3,6 +3,9 @@
     <string name="app_name" translatable="false">Tsundoku</string>
     <string name="setup_hint" translatable="false">https://books.example.com</string>
     <string name="setup_intro">Tsundoku is a self-hosted library for your ebooks, manga and comics. Enter the address of your server to get started.</string>
+    <string name="setup_title">Connect to your server</string>
+    <string name="setup_tagline">For all the <i>Books</i>\nstill waiting for you.</string>
+    <string name="setup_caption"><b>積ん読</b> tsundoku: buying reading material and letting it pile up unread.</string>
     <string name="setup_url_label">Server address</string>
     <string name="setup_connect">Connect</string>
     <string name="setup_checking">Connecting…</string>
