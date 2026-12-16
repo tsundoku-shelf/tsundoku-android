@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The navigation bar follows Tsundoku's theme and light/dark mode (the web app reports its colours; needs Tsundoku with that support). Chrome also colours the status bar; Microsoft Edge keeps its own light or dark status bar.
+- The navigation bar follows Tsundoku's theme and light/dark mode (the web app reports its colours; needs Tsundoku with that support). The status bar colour is up to the browser: Microsoft Edge keeps its own light or dark one.
 - After a theme change the app reopens the page right away instead of closing.
 
 ## 1.0.1
