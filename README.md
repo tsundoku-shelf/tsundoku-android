@@ -38,10 +38,22 @@ changed, restarts the TWA on `url` (accepted only on the configured server, else
 applies them. Until a server reports colours, the manifest defaults (Paper, following the phone) are used.
 Colours are cleared when you change server. Any app can send this intent; the effect is limited to bar colours.
 
+## In-app actions
+
+Tsundoku's settings (Android app) offer "Change server" and "Check for updates" next to the launcher shortcuts
+(needs a Tsundoku server with this support). The web app navigates to
+
+    intent://app/server#Intent;scheme=tsundoku;package=io.github.tsundoku_shelf.tsundoku;end
+    intent://app/update#Intent;scheme=tsundoku;package=io.github.tsundoku_shelf.tsundoku;end
+
+`AppActionActivity` opens the setup screen or the update screen (on Google Play: the store page). Because the browser
+closes its TWA tab on such an intent, closing or cancelling these screens relaunches the app; unknown paths just
+relaunch it. Any app can send these intents; they only open the app's own screens.
+
 ## Updates
 
 The APK from GitHub Releases checks for updates itself: at most once a day when the app starts, and on
-demand with the "Check for updates" shortcut (long-press the app icon). It downloads the new APK, verifies
+demand with the "Check for updates" shortcut (long-press the app icon) or from Tsundoku's settings (Android app). It downloads the new APK, verifies
 it against `SHA256SUMS` and installs it through Android's package installer (you may have to allow
 installing from this app once). The Google Play version has no updater and updates through Play.
 
