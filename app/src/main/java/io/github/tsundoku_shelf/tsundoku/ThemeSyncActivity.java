@@ -11,12 +11,15 @@ import java.util.regex.Pattern;
  * Receives the system bar colours from the Tsundoku web app. When the theme or light/dark mode
  * changes inside the TWA, the page navigates to
  * {@code intent://bar?light=RRGGBB&dark=RRGGBB&url=<encoded page URL>#Intent;scheme=tsundoku;
- * package=io.github.tsundoku_shelf.tsundoku;end}, which Chrome hands to this activity. "light" is
- * the bar colour for a light phone, "dark" for a dark phone (equal for a fixed Tsundoku mode).
+ * package=io.github.tsundoku_shelf.tsundoku;end}, which the browser hands to this activity. "light"
+ * is the bar colour for a light phone, "dark" for a dark phone (equal for a fixed Tsundoku mode).
  *
- * Chrome only takes bar colours from the intent that starts the TWA, so when the colours changed
- * the TWA is restarted on the given page (CLEAR_TASK removes the running TWA activity). Unchanged
- * colours just finish, which prevents restart loops.
+ * The browser only takes bar colours from the intent that starts the TWA, so the TWA is always
+ * restarted on the given page (CLEAR_TASK removes the running TWA activity). The browser closes its
+ * tab on this intent regardless of what this activity does, so not restarting would drop the user
+ * on the home screen. Restart loops are prevented in the web app, which sends each colour pair only
+ * once (remembered in localStorage). Colours are stored only when they changed. If the intent is
+ * invalid, the app is still reopened on the stored launch URL when a server is configured.
  *
  * Security: this activity is exported and any app or website can fire the intent. The worst it
  * can do is change the bar colours (strictly validated hex) and reopen the app on the user's own
@@ -33,33 +36,36 @@ public class ThemeSyncActivity extends Activity {
     }
 
     private void handle(Intent intent) {
+        if (ServerStore.getBaseUrl(this) == null) {
+            return;
+        }
         Uri data = intent == null ? null : intent.getData();
-        if (data == null || ServerStore.getBaseUrl(this) == null) {
-            return;
-        }
-        String lightHex = data.getQueryParameter("light");
-        String darkHex = data.getQueryParameter("dark");
-        if (lightHex == null || darkHex == null
-                || !HEX.matcher(lightHex).matches() || !HEX.matcher(darkHex).matches()) {
-            return;
-        }
-        int light = 0xFF000000 | Integer.parseInt(lightHex, 16);
-        int dark = 0xFF000000 | Integer.parseInt(darkHex, 16);
-
         Uri target = null;
-        String urlParam = data.getQueryParameter("url");
-        if (urlParam != null) {
-            target = ServerStore.sameOriginOrNull(this, Uri.parse(urlParam));
+        if (data != null) {
+            String urlParam = data.getQueryParameter("url");
+            if (urlParam != null) {
+                target = ServerStore.sameOriginOrNull(this, Uri.parse(urlParam));
+            }
+
+            String lightHex = data.getQueryParameter("light");
+            String darkHex = data.getQueryParameter("dark");
+            if (lightHex != null && darkHex != null
+                    && HEX.matcher(lightHex).matches() && HEX.matcher(darkHex).matches()) {
+                int light = 0xFF000000 | Integer.parseInt(lightHex, 16);
+                int dark = 0xFF000000 | Integer.parseInt(darkHex, 16);
+                int[] stored = ServerStore.getBarColors(this);
+                if (stored == null || stored[0] != light || stored[1] != dark) {
+                    ServerStore.setBarColors(this, light, dark);
+                }
+            }
         }
         if (target == null) {
-            target = Uri.parse(ServerStore.getLaunchUrl(this));
+            String launchUrl = ServerStore.getLaunchUrl(this);
+            if (launchUrl == null) {
+                return;
+            }
+            target = Uri.parse(launchUrl);
         }
-
-        int[] stored = ServerStore.getBarColors(this);
-        if (stored != null && stored[0] == light && stored[1] == dark) {
-            return;
-        }
-        ServerStore.setBarColors(this, light, dark);
 
         Intent restart = new Intent(this, MainActivity.class);
         restart.setData(target);
