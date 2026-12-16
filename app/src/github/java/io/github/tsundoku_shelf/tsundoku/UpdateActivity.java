@@ -14,6 +14,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.window.OnBackInvokedDispatcher;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -47,6 +48,16 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Back leaves like "Later" (reopening the app), except while a download or install is
+        // running. Before Android 13 back simply closes this screen.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, () -> {
+                        if (!busy) {
+                            leave(false);
+                        }
+                    });
+        }
         setContentView(R.layout.activity_update);
         setFinishOnTouchOutside(false);
         message = findViewById(R.id.update_message);
@@ -94,13 +105,6 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
         super.onDestroy();
     }
 
-    @Override
-    @SuppressWarnings("deprecation")
-    public void onBackPressed() {
-        if (!busy) {
-            leave(false);
-        }
-    }
 
     // --- states -------------------------------------------------------------------------------
 
