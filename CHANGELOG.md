@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- System bars follow the page's colour (Tsundoku's own theme and light/dark mode) instead of the phone's dark mode.
+
 ## 1.0.1
 
 - Fix a crash right after connecting to a server: the site settings component that the TWA launcher enables on every start was not declared.
