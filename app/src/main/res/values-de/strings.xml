@@ -2,6 +2,13 @@
 <resources>
     <string name="setup_intro">Tsundoku ist eine selbst gehostete Bibliothek für deine E-Books, Manga und Comics. Gib die Adresse deines Servers ein, um loszulegen.</string>
     <string name="setup_url_label">Serveradresse</string>
+    <string name="setup_bar_label">Farbe der Systemleisten</string>
+    <string name="setup_bar_hint">Wähle dasselbe wie dein Tsundoku-Theme.</string>
+    <string name="setup_bar_auto">Automatisch (wie das Handy)</string>
+    <string name="setup_bar_paper_light">Papier hell</string>
+    <string name="setup_bar_paper_dark">Papier dunkel</string>
+    <string name="setup_bar_ink_light">Tusche hell</string>
+    <string name="setup_bar_ink_dark">Tusche dunkel</string>
     <string name="setup_connect">Verbinden</string>
     <string name="setup_checking">Verbinde …</string>
     <string name="setup_note">Der Server muss über HTTPS erreichbar sein. Die Adresse kannst du später über die Verknüpfung „Server wechseln“ ändern (App-Symbol lange drücken).</string>

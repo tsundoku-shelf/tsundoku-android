@@ -46,12 +46,13 @@ public class MainActivity extends LauncherActivity {
     }
 
     /**
-     * Tsundoku has its own light/dark modes and themes, independent of the phone's dark mode.
-     * Fixed bar colours from the manifest would follow the phone instead, so they are dropped
-     * here and Chrome colours the system bars from the page's theme-color.
+     * Tsundoku has its own light/dark modes and themes, independent of the phone's dark mode, and
+     * Chrome ignores the page's theme-color for TWA system bars. The user therefore picks the bar
+     * colour in the setup screen; "automatic" keeps the manifest colours (which follow the phone).
      */
     @Override
     protected TwaLauncher createTwaLauncher() {
+        final int barColor = ServerStore.getBarColor(this);
         return new TwaLauncher(this, null, (Integer) getTaskId()) {
             @Override
             public void launch(TrustedWebActivityIntentBuilder twaBuilder,
@@ -59,10 +60,16 @@ public class MainActivity extends LauncherActivity {
                     SplashScreenStrategy splashScreenStrategy,
                     Runnable completionCallback,
                     FallbackStrategy fallbackStrategy) {
-                CustomTabColorSchemeParams none = new CustomTabColorSchemeParams.Builder().build();
-                twaBuilder.setDefaultColorSchemeParams(none)
-                        .setColorSchemeParams(CustomTabsIntent.COLOR_SCHEME_DARK, none)
-                        .setColorSchemeParams(CustomTabsIntent.COLOR_SCHEME_LIGHT, none);
+                if (barColor != ServerStore.BAR_AUTOMATIC) {
+                    CustomTabColorSchemeParams fixed = new CustomTabColorSchemeParams.Builder()
+                            .setToolbarColor(barColor)
+                            .setNavigationBarColor(barColor)
+                            .setNavigationBarDividerColor(barColor)
+                            .build();
+                    twaBuilder.setDefaultColorSchemeParams(fixed)
+                            .setColorSchemeParams(CustomTabsIntent.COLOR_SCHEME_DARK, fixed)
+                            .setColorSchemeParams(CustomTabsIntent.COLOR_SCHEME_LIGHT, fixed);
+                }
                 super.launch(twaBuilder, customTabsCallback, splashScreenStrategy,
                         completionCallback, fallbackStrategy);
             }

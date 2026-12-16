@@ -11,6 +11,7 @@ import java.util.Locale;
 final class ServerStore {
     private static final String PREFS = "tsundoku";
     private static final String KEY_SERVER_URL = "server_url";
+    private static final String KEY_BAR_COLOR = "bar_color";
 
     private ServerStore() {}
 
@@ -36,6 +37,24 @@ final class ServerStore {
     static String getLaunchUrl(Context context) {
         String base = getBaseUrl(context);
         return base == null ? null : base + "/";
+    }
+
+    /** Bar colour choices: 0 = automatic (phone setting), otherwise a fixed ARGB colour. */
+    static final int BAR_AUTOMATIC = 0;
+    static final int BAR_PAPER_LIGHT = 0xFFF7F5F0;
+    static final int BAR_PAPER_DARK = 0xFF1A1916;
+    static final int BAR_INK_LIGHT = 0xFF111111;
+    static final int BAR_INK_DARK = 0xFF000000;
+
+    /** Returns the chosen system bar colour (one of the BAR_* constants), default automatic. */
+    static int getBarColor(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getInt(KEY_BAR_COLOR, BAR_AUTOMATIC);
+    }
+
+    static void setBarColor(Context context, int color) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().putInt(KEY_BAR_COLOR, color).apply();
     }
 
     static void setBaseUrl(Context context, String baseUrl) {

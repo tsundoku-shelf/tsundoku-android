@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- System bars follow the page's colour (Tsundoku's own theme and light/dark mode) instead of the phone's dark mode.
+- Choose the colour of the status and navigation bars in the setup screen (automatic, Paper light/dark, Ink light/dark) so they can match your Tsundoku theme instead of the phone's dark mode.
 
 ## 1.0.1
 

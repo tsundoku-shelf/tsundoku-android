@@ -4,6 +4,13 @@
     <string name="setup_hint" translatable="false">https://books.example.com</string>
     <string name="setup_intro">Tsundoku is a self-hosted library for your ebooks, manga and comics. Enter the address of your server to get started.</string>
     <string name="setup_url_label">Server address</string>
+    <string name="setup_bar_label">System bar colour</string>
+    <string name="setup_bar_hint">Match this to your Tsundoku theme.</string>
+    <string name="setup_bar_auto">Automatic (phone setting)</string>
+    <string name="setup_bar_paper_light">Paper light</string>
+    <string name="setup_bar_paper_dark">Paper dark</string>
+    <string name="setup_bar_ink_light">Ink light</string>
+    <string name="setup_bar_ink_dark">Ink dark</string>
     <string name="setup_connect">Connect</string>
     <string name="setup_checking">Connecting…</string>
     <string name="setup_note">The server must be reachable over HTTPS. You can change the address later with the \"Change server\" shortcut (long-press the app icon).</string>

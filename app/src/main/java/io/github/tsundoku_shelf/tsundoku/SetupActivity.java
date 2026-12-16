@@ -12,6 +12,7 @@ import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ProgressBar;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 
 import org.json.JSONException;
@@ -32,6 +33,7 @@ public class SetupActivity extends Activity {
     private EditText urlInput;
     private Button connectButton;
     private ProgressBar progress;
+    private RadioGroup barGroup;
     private TextView errorView;
     private boolean checking;
 
@@ -45,6 +47,8 @@ public class SetupActivity extends Activity {
         connectButton = findViewById(R.id.setup_connect);
         progress = findViewById(R.id.setup_progress);
         errorView = findViewById(R.id.setup_error);
+        barGroup = findViewById(R.id.setup_bar_group);
+        barGroup.check(radioIdForColor(ServerStore.getBarColor(this)));
 
         applyInsets(root);
 
@@ -167,8 +171,28 @@ public class SetupActivity extends Activity {
         }
     }
 
+    private static int radioIdForColor(int color) {
+        switch (color) {
+            case ServerStore.BAR_PAPER_LIGHT: return R.id.setup_bar_paper_light;
+            case ServerStore.BAR_PAPER_DARK: return R.id.setup_bar_paper_dark;
+            case ServerStore.BAR_INK_LIGHT: return R.id.setup_bar_ink_light;
+            case ServerStore.BAR_INK_DARK: return R.id.setup_bar_ink_dark;
+            default: return R.id.setup_bar_auto;
+        }
+    }
+
+    private int selectedBarColor() {
+        int id = barGroup.getCheckedRadioButtonId();
+        if (id == R.id.setup_bar_paper_light) return ServerStore.BAR_PAPER_LIGHT;
+        if (id == R.id.setup_bar_paper_dark) return ServerStore.BAR_PAPER_DARK;
+        if (id == R.id.setup_bar_ink_light) return ServerStore.BAR_INK_LIGHT;
+        if (id == R.id.setup_bar_ink_dark) return ServerStore.BAR_INK_DARK;
+        return ServerStore.BAR_AUTOMATIC;
+    }
+
     private void finishSetup(String base) {
         ServerStore.setBaseUrl(this, base);
+        ServerStore.setBarColor(this, selectedBarColor());
         Intent launch = new Intent(this, MainActivity.class);
         launch.setData(Uri.parse(base + "/")); // makes a running TWA navigate to the new server
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -180,6 +204,9 @@ public class SetupActivity extends Activity {
         checking = value;
         connectButton.setEnabled(!value);
         urlInput.setEnabled(!value);
+        for (int i = 0; i < barGroup.getChildCount(); i++) {
+            barGroup.getChildAt(i).setEnabled(!value);
+        }
         progress.setVisibility(value ? View.VISIBLE : View.GONE);
         if (value) {
             errorView.setVisibility(View.GONE);

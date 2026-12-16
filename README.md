@@ -22,6 +22,9 @@ Licensed under AGPL-3.0-only, see [LICENSE](LICENSE).
   "Change server" static shortcut (`xml/shortcuts.xml`; long-press the app icon).
 - `.github/workflows/`: CI (debug build + lint) and release (signed APK + AAB).
 
+System bar colour: the setup screen also lets you pick the status/navigation bar colour (automatic by phone
+dark mode, or Paper/Ink light/dark) to match your Tsundoku theme.
+
 Address handling: input is trimmed, `https://` is added when missing, path/query are dropped. Plain
 `http://` is refused: a TWA needs HTTPS and the app disables cleartext traffic.
 
