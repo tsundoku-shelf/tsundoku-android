@@ -17,7 +17,7 @@
     <color name="tsundoku_board_mid">#DCC8A6</color>
     <color name="tsundoku_board_bottom">#C9B08A</color>
 
-    <!-- Book spines, the same in both schemes. -->
+    <!-- Book spines, light scheme; values-night has lighter variants. -->
     <color name="tsundoku_spine_1">#7A2E2A</color>
     <color name="tsundoku_spine_2">#2D4A8A</color>
     <color name="tsundoku_spine_3">#3D6B4F</color>
