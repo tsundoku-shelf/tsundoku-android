@@ -1,0 +1,89 @@
+# Tsundoku for Android
+
+The official Android app for [Tsundoku](https://github.com/tsundoku-shelf/tsundoku), the self-hosted
+ebook, manga and comic server. Documentation: <https://tsundoku-shelf.github.io/tsundoku/>.
+
+The app is a thin [Trusted Web Activity](https://developer.chrome.com/docs/android/trusted-web-activity/)
+(TWA) wrapper around the Tsundoku web app, built with
+[android-browser-helper](https://github.com/GoogleChrome/android-browser-helper). It works with **any**
+self-hosted instance: on first start you enter your server address, the app checks
+`<server>/api/v1/health`, remembers the address and opens your server fullscreen. Chrome (or another
+TWA-capable browser) renders the page; without one the app falls back to a Custom Tab.
+
+Licensed under AGPL-3.0-only, see [LICENSE](LICENSE).
+
+## Structure
+
+- `app/src/main/java/io/github/tsundoku_shelf/tsundoku/`
+  - `MainActivity`: launcher entry. Launches the TWA to the stored server, or opens `SetupActivity`.
+  - `SetupActivity`: native setup screen (address input, validation, error messages).
+  - `ServerStore`: stored server URL (SharedPreferences) and input normalisation.
+- `app/src/main/res/`: layouts, themes (light/dark), strings (English, German), adaptive icon, the
+  "Change server" static shortcut (`xml/shortcuts.xml`; long-press the app icon).
+- `.github/workflows/`: CI (debug build + lint) and release (signed APK + AAB).
+
+Address handling: input is trimmed, `https://` is added when missing, path/query are dropped. Plain
+`http://` is refused: a TWA needs HTTPS and the app disables cleartext traffic.
+
+## Build
+
+Requirements: JDK 17 or newer and the Android SDK (platform 36). Then:
+
+```sh
+./gradlew assembleDebug   # app/build/outputs/apk/debug/app-debug.apk
+./gradlew lint
+```
+
+Version and code come from Gradle properties (defaults `0.0.0-dev` / `1`):
+
+```sh
+./gradlew assembleRelease bundleRelease -PversionName=1.0.0 -PversionCode=10000
+```
+
+CI computes `versionCode = major*10000 + minor*100 + patch` from the tag. For pre-release tags
+(`v1.2.0-rc.1`) the base version is used, so Play needs a bumped tag for the final upload.
+
+## Digital Asset Links (fullscreen without URL bar)
+
+Chrome shows the TWA without a URL bar only if the website vouches for the app. Every Tsundoku server
+serves `/.well-known/assetlinks.json` for package `io.github.tsundoku_shelf.tsundoku`, with SHA-256
+signing certificate fingerprints from its built-in list in `internal/server/assetlinks.go` of the
+[main repository](https://github.com/tsundoku-shelf/tsundoku). Add **both**:
+
+1. the fingerprint of the upload key (used for the APKs attached to GitHub releases), and
+2. the fingerprint of the Google Play app signing key (Play Console, App integrity), once the app is on Play.
+
+The app declares no `asset_statements` in the manifest because the site varies per instance. If
+verification fails the app still works, just with a URL bar.
+
+The package name `io.github.tsundoku_shelf.tsundoku` is permanent: it is baked into every server's
+assetlinks response and into the Play listing.
+
+## Signing and releases
+
+Create the upload keystore once and keep it safe (losing it means a new key and new fingerprints):
+
+```sh
+keytool -genkeypair -v -keystore tsundoku-upload.jks -keyalg RSA -keysize 4096 -validity 10000 -alias upload
+keytool -list -v -keystore tsundoku-upload.jks -alias upload   # shows the SHA-256 fingerprint
+base64 -w0 tsundoku-upload.jks                                   # value for the secret below
+```
+
+Repository secrets used by `.github/workflows/release.yml`:
+
+| Secret | Content |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | base64 of the keystore |
+| `ANDROID_KEYSTORE_PASSWORD` | keystore password |
+| `ANDROID_KEY_ALIAS` | `upload` |
+| `ANDROID_KEY_PASSWORD` | key password |
+
+Pushing a tag `vX.Y.Z` builds `tsundoku_X.Y.Z_android.apk` and `.aab`, writes `SHA256SUMS` and creates the
+GitHub release. If `ANDROID_KEYSTORE_BASE64` is empty the build is skipped with a notice and the release
+is created without files. The release build reads the signing config from `ANDROID_KEYSTORE_PATH`,
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`; without them it stays unsigned.
+
+### Google Play
+
+Upload the `.aab` manually in the Play Console (use Play App Signing). After the first upload, copy the
+app signing certificate fingerprint from App integrity into the server's assetlinks list.

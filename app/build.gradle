@@ -1,0 +1,65 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Release version, passed by CI from the git tag: -PversionName=1.0.0 -PversionCode=10000
+// (code = major * 10000 + minor * 100 + patch).
+def appVersionName = (findProperty('versionName') ?: '0.0.0-dev').toString()
+def appVersionCode = Integer.parseInt((findProperty('versionCode') ?: '1').toString())
+
+// Release signing comes from the environment (CI secrets). Without it the release build stays unsigned.
+def keystorePath = System.getenv('ANDROID_KEYSTORE_PATH')
+def hasSigning = keystorePath != null && !keystorePath.isEmpty() && file(keystorePath).isFile()
+
+android {
+    namespace 'io.github.tsundoku_shelf.tsundoku'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'io.github.tsundoku_shelf.tsundoku'
+        minSdk 24
+        targetSdk 36
+        versionCode appVersionCode
+        versionName appVersionName
+    }
+
+    signingConfigs {
+        if (hasSigning) {
+            release {
+                storeFile file(keystorePath)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (hasSigning) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError true
+        warningsAsErrors false
+        checkReleaseBuilds false
+        // Library versions are managed deliberately (Dependabot), not by lint.
+        disable 'GradleDependency', 'NewerVersionAvailable', 'AndroidGradlePluginVersion'
+    }
+}
+
+dependencies {
+    // Trusted Web Activity launcher (pulls in androidx.browser and androidx.activity).
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

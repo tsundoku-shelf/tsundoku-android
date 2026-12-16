@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_intro">Tsundoku ist eine selbst gehostete Bibliothek für deine E-Books, Manga und Comics. Gib die Adresse deines Servers ein, um loszulegen.</string>
+    <string name="setup_url_label">Serveradresse</string>
+    <string name="setup_connect">Verbinden</string>
+    <string name="setup_checking">Verbinde …</string>
+    <string name="setup_note">Der Server muss über HTTPS erreichbar sein. Die Adresse kannst du später über die Verknüpfung „Server wechseln“ ändern (App-Symbol lange drücken).</string>
+    <string name="setup_error_invalid">Das sieht nicht nach einer gültigen Serveradresse aus.</string>
+    <string name="setup_error_http">Unverschlüsseltes HTTP wird nicht unterstützt. Verwende eine Adresse, die mit https:// beginnt.</string>
+    <string name="setup_error_unreachable">Der Server ist nicht erreichbar. Prüfe die Adresse und deine Verbindung.</string>
+    <string name="setup_error_not_tsundoku">Unter dieser Adresse läuft kein Tsundoku-Server.</string>
+    <string name="shortcut_change_server">Server wechseln</string>
+    <string name="shortcut_change_server_long">Serveradresse ändern</string>
+</resources>
