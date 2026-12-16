@@ -34,6 +34,12 @@ public class MainActivity extends LauncherActivity {
             finish();
             return false;
         }
+        // GitHub APK only (no-op in the Play flavor): checks for updates at most once a day and
+        // shows the update prompt before the TWA when a newer version is known.
+        if (Updater.promptIfDue(this)) {
+            finish();
+            return false;
+        }
         return true;
     }
 

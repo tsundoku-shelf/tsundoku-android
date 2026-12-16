@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_check_updates">Check for updates</string>
+    <string name="shortcut_check_updates_long">Check for app updates</string>
+    <string name="update_title">App update</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_available">Version %1$s is available (installed: %2$s).</string>
+    <string name="update_up_to_date">You\'re up to date (version %1$s).</string>
+    <string name="update_action_update">Update</string>
+    <string name="update_action_later">Later</string>
+    <string name="update_action_close">Close</string>
+    <string name="update_action_retry">Try again</string>
+    <string name="update_downloading">Downloading version %1$s… %2$d%%</string>
+    <string name="update_installing">Installing…</string>
+    <string name="update_permission_needed">Allow Tsundoku to install apps in the next screen, then come back.</string>
+    <string name="update_permission_denied">Installing updates is not allowed. Allow it in the settings and try again.</string>
+    <string name="update_error_offline">Could not reach GitHub. Check your connection.</string>
+    <string name="update_error_rate_limited">GitHub is limiting requests right now. Try again later.</string>
+    <string name="update_error_http">GitHub answered with an error (HTTP %1$d).</string>
+    <string name="update_error_no_release">No release found.</string>
+    <string name="update_error_bad_release">The latest release could not be read or has no app file.</string>
+    <string name="update_error_checksum">The download is damaged: the checksum does not match. Nothing was installed.</string>
+    <string name="update_error_install">The update could not be installed: %1$s</string>
+</resources>

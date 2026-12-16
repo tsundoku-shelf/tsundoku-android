@@ -38,19 +38,27 @@ changed, restarts the TWA on `url` (accepted only on the configured server, else
 applies them. Until a server reports colours, the manifest defaults (Paper, following the phone) are used.
 Colours are cleared when you change server. Any app can send this intent; the effect is limited to bar colours.
 
+## Updates
+
+The APK from GitHub Releases checks for updates itself: at most once a day when the app starts, and on
+demand with the "Check for updates" shortcut (long-press the app icon). It downloads the new APK, verifies
+it against `SHA256SUMS` and installs it through Android's package installer (you may have to allow
+installing from this app once). The Google Play version has no updater and updates through Play.
+
 ## Build
 
 Requirements: JDK 17 or newer and the Android SDK (platform 36). Then:
 
 ```sh
-./gradlew assembleDebug   # app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleGithubDebug   # app/build/outputs/apk/github/debug/app-github-debug.apk (with updater)
+./gradlew assemblePlayDebug     # app/build/outputs/apk/play/debug/app-play-debug.apk (without updater)
 ./gradlew lint
 ```
 
 Version and code come from Gradle properties (defaults `0.0.0-dev` / `1`):
 
 ```sh
-./gradlew assembleRelease bundleRelease -PversionName=1.0.0 -PversionCode=10000
+./gradlew assembleGithubRelease bundlePlayRelease -PversionName=1.0.0 -PversionCode=10000
 ```
 
 CI computes `versionCode = major*10000 + minor*100 + patch` from the tag. For pre-release tags
