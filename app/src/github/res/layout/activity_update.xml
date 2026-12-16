@@ -26,6 +26,7 @@
             android:background="@drawable/bg_ripple_round"
             android:contentDescription="@string/update_action_close"
             android:src="@drawable/ic_close"
+            tools:ignore="UseAppTint"
             android:tint="@color/tsundoku_fg" />
 
         <TextView
@@ -89,6 +90,7 @@
                         android:importantForAccessibility="no"
                         android:padding="9dp"
                         android:src="@drawable/ic_download"
+                        tools:ignore="UseAppTint"
                         android:tint="@color/tsundoku_accent" />
 
                     <TextView
@@ -248,6 +250,7 @@
                         android:layout_height="20dp"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_error"
+                        tools:ignore="UseAppTint"
                         android:tint="@color/tsundoku_danger" />
 
                     <TextView
@@ -319,6 +322,7 @@
                             android:layout_marginEnd="8dp"
                             android:importantForAccessibility="no"
                             android:src="@drawable/ic_download"
+                            tools:ignore="UseAppTint"
                             android:tint="@color/tsundoku_on_accent" />
 
                         <TextView
