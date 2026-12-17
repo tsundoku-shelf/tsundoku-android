@@ -50,6 +50,14 @@ Tsundoku's settings (Android app) offer "Change server" and "Check for updates" 
 closes its TWA tab on such an intent, closing or cancelling these screens relaunches the app; unknown paths just
 relaunch it. Any app can send these intents; they only open the app's own screens.
 
+The Tsundoku website's "Open in app" button uses
+
+    intent://app/connect?server=<url-encoded origin>#Intent;scheme=tsundoku;package=io.github.tsundoku_shelf.tsundoku;end
+
+which opens the setup screen with that server address prefilled (e.g. `https%3A%2F%2Fbooks.example.com`). It never
+switches servers by itself: the user confirms with Connect, and the usual server check runs. An address that is
+not a valid HTTPS server address is ignored; if it equals the current server, the app simply reopens.
+
 ## Updates
 
 The APK from GitHub Releases checks for updates itself: at most once a day when the app starts, and on

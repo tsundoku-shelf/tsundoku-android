@@ -30,6 +30,9 @@ public class SetupActivity extends Activity {
     /** Set by AppActionActivity: the web app asked for this screen (its browser tab is gone). */
     static final String EXTRA_FROM_APP = "io.github.tsundoku_shelf.tsundoku.FROM_APP";
 
+    /** Normalised server address (from the website's "Open in app") to prefill; user must confirm. */
+    static final String EXTRA_SERVER = "io.github.tsundoku_shelf.tsundoku.SERVER";
+
     private static final int TIMEOUT_MS = 8000;
     private static final int MAX_BODY_BYTES = 4096;
 
@@ -44,6 +47,14 @@ public class SetupActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        String suggested = getIntent().getStringExtra(EXTRA_SERVER);
+        if (savedInstanceState == null && suggested != null
+                && suggested.equals(ServerStore.getBaseUrl(this))) {
+            // Already connected to this server: nothing to change, just continue into the app.
+            startActivity(MainActivity.relaunchIntent(this));
+            finish();
+            return;
+        }
         // Back leaves like "Cancel" when a server exists (reopening the app). Before Android 13
         // this is handled in onKeyUp.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -67,7 +78,10 @@ public class SetupActivity extends Activity {
         applyInsets(root, findViewById(R.id.setup_scene));
 
         if (savedInstanceState == null) {
-            String current = ServerStore.getBaseUrl(this);
+            String current = suggested != null ? suggested : ServerStore.getBaseUrl(this);
+            if (suggested != null) {
+                findViewById(R.id.setup_prefill_hint).setVisibility(View.VISIBLE);
+            }
             if (current != null) {
                 urlInput.setText(current);
                 urlInput.setSelection(current.length());
