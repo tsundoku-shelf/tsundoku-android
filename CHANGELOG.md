@@ -1,10 +1,15 @@
 # Changelog
 
-## Unreleased
+## 1.0.3
 
-- Change server and check for updates from Tsundoku's settings (needs a Tsundoku server with this support).
-- Redesigned update screen.
-- Built-in update check for the APK from GitHub Releases (not in the Play version). The update dialog shows the changelog of the new version; releases take it from this file.
+- Change server and check for updates from Tsundoku's settings and login page (needs a Tsundoku server with this support).
+- Built-in update check for the APK from GitHub Releases (not in the Play version). The update screen shows the changelog of the new version, verifies the download and installs it.
+- Redesigned update screen in the style of the Tsundoku web app.
+- Redesigned setup screen in the style of Tsundoku's login page; it can now be cancelled.
+- The app shortcut is called "Change server" everywhere.
+
+## 1.0.2
+
 - The navigation bar follows Tsundoku's theme and light/dark mode (the web app reports its colours; needs Tsundoku with that support). The status bar colour is up to the browser: Microsoft Edge keeps its own light or dark one.
 - After a theme change the app reopens the page right away instead of closing.
 
