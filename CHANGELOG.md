@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.4
 
 - The Tsundoku website can open the app with its server address filled in ("Open in app"); you only confirm with Connect.
 - Releases also carry the APK as `tsundoku_android.apk` (stable name for download links).
