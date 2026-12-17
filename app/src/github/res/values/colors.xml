@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tsundoku web app, theme "papier", light (src/themes/papier.css). values-night has the dark variants. -->
+    <color name="tsundoku_line">#E3DFD6</color>
+    <color name="tsundoku_surface2">#ECE8DF</color>
+    <color name="tsundoku_btn_bg">#FFFFFF</color>
+    <color name="tsundoku_btn_border">#CFC9BB</color>
+    <color name="tsundoku_pill_bg">#E6EBF6</color>
+    <color name="tsundoku_pill_fg">#243C72</color>
+    <color name="tsundoku_ok_bg">#E3F1E8</color>
+    <color name="tsundoku_ok_fg">#1F5A37</color>
+    <color name="tsundoku_danger_soft">#1AA63232</color>
+    <color name="tsundoku_ripple">#1F22211F</color>
+</resources>

@@ -28,6 +28,20 @@ android {
         buildConfigField 'boolean', 'BAR_EXPERIMENTS', barExperiments.toString()
     }
 
+    // "github" is the APK on GitHub Releases with the built-in updater (src/github); "play" is the
+    // Google Play bundle without it (Play does not allow REQUEST_INSTALL_PACKAGES for this).
+    flavorDimensions 'distribution'
+    productFlavors {
+        github {
+            dimension 'distribution'
+            buildConfigField 'boolean', 'UPDATER', 'true'
+        }
+        play {
+            dimension 'distribution'
+            buildConfigField 'boolean', 'UPDATER', 'false'
+        }
+    }
+
     buildFeatures {
         buildConfig true
     }

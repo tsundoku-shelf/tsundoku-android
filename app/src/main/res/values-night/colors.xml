@@ -8,4 +8,19 @@
     <color name="tsundoku_input_bg">#1F1D1A</color>
     <color name="tsundoku_input_border">#6B665C</color>
     <color name="tsundoku_danger">#E5837A</color>
+    <color name="tsundoku_surface">#24221E</color>
+    <color name="tsundoku_scene_bg">#2A2621</color>
+    <color name="tsundoku_field_border">#45403A</color>
+    <color name="tsundoku_board_top">#6B5338</color>
+    <color name="tsundoku_board_mid">#574229</color>
+    <color name="tsundoku_board_bottom">#45331F</color>
+    <!-- Lighter spines so dark books stay visible on the dark scene. -->
+    <color name="tsundoku_spine_1">#A5453F</color>
+    <color name="tsundoku_spine_2">#4F72BD</color>
+    <color name="tsundoku_spine_3">#5A9373</color>
+    <color name="tsundoku_spine_4">#D4A94B</color>
+    <color name="tsundoku_spine_5">#7466B0</color>
+    <color name="tsundoku_spine_6">#3F8396</color>
+    <color name="tsundoku_spine_7">#B08A48</color>
+    <color name="tsundoku_spine_8">#6E6A62</color>
 </resources>

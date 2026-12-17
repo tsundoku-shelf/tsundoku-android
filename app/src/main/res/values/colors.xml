@@ -10,6 +10,23 @@
     <color name="tsundoku_input_border">#8A8478</color>
     <color name="tsundoku_danger">#A63232</color>
 
+    <color name="tsundoku_surface">#FFFFFF</color>
+    <color name="tsundoku_scene_bg">#E9E0CD</color>
+    <color name="tsundoku_field_border">#D6CFC0</color>
+    <color name="tsundoku_board_top">#E8D9BF</color>
+    <color name="tsundoku_board_mid">#DCC8A6</color>
+    <color name="tsundoku_board_bottom">#C9B08A</color>
+
+    <!-- Book spines, light scheme; values-night has lighter variants. -->
+    <color name="tsundoku_spine_1">#7A2E2A</color>
+    <color name="tsundoku_spine_2">#2D4A8A</color>
+    <color name="tsundoku_spine_3">#3D6B4F</color>
+    <color name="tsundoku_spine_4">#B98D33</color>
+    <color name="tsundoku_spine_5">#4A3F7A</color>
+    <color name="tsundoku_spine_6">#1F5866</color>
+    <color name="tsundoku_spine_7">#8E6A2E</color>
+    <color name="tsundoku_spine_8">#2B2A27</color>
+
     <!-- System bar colors for the TWA (fixed per scheme, independent of the night qualifier). -->
     <color name="twa_bar_light">#F7F5F0</color>
     <color name="twa_bar_dark">#1A1916</color>

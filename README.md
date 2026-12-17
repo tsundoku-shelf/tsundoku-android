@@ -19,7 +19,7 @@ Licensed under AGPL-3.0-only, see [LICENSE](LICENSE).
   - `SetupActivity`: native setup screen (address input, validation, error messages).
   - `ServerStore`: stored server URL (SharedPreferences) and input normalisation.
 - `app/src/main/res/`: layouts, themes (light/dark), strings (English, German), adaptive icon, the
-  "Change server" static shortcut (`xml/shortcuts.xml`; long-press the app icon).
+  "Change server" and "Check for updates" static shortcuts (`xml/shortcuts.xml`; long-press the app icon).
 - `.github/workflows/`: CI (debug build + lint) and release (signed APK + AAB).
 
 Address handling: input is trimmed, `https://` is added when missing, path/query are dropped. Plain
@@ -38,19 +38,39 @@ changed, restarts the TWA on `url` (accepted only on the configured server, else
 applies them. Until a server reports colours, the manifest defaults (Paper, following the phone) are used.
 Colours are cleared when you change server. Any app can send this intent; the effect is limited to bar colours.
 
+## In-app actions
+
+Tsundoku's settings (Android app) offer "Change server" and "Check for updates" next to the launcher shortcuts
+(needs a Tsundoku server with this support). The web app navigates to
+
+    intent://app/server#Intent;scheme=tsundoku;package=io.github.tsundoku_shelf.tsundoku;end
+    intent://app/update#Intent;scheme=tsundoku;package=io.github.tsundoku_shelf.tsundoku;end
+
+`AppActionActivity` opens the setup screen or the update screen (on Google Play: the store page). Because the browser
+closes its TWA tab on such an intent, closing or cancelling these screens relaunches the app; unknown paths just
+relaunch it. Any app can send these intents; they only open the app's own screens.
+
+## Updates
+
+The APK from GitHub Releases checks for updates itself: at most once a day when the app starts, and on
+demand with the "Check for updates" shortcut (long-press the app icon) or from Tsundoku's settings (Android app). It downloads the new APK, verifies
+it against `SHA256SUMS` and installs it through Android's package installer (you may have to allow
+installing from this app once). The Google Play version has no updater and updates through Play.
+
 ## Build
 
 Requirements: JDK 17 or newer and the Android SDK (platform 36). Then:
 
 ```sh
-./gradlew assembleDebug   # app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleGithubDebug   # app/build/outputs/apk/github/debug/app-github-debug.apk (with updater)
+./gradlew assemblePlayDebug     # app/build/outputs/apk/play/debug/app-play-debug.apk (without updater)
 ./gradlew lint
 ```
 
 Version and code come from Gradle properties (defaults `0.0.0-dev` / `1`):
 
 ```sh
-./gradlew assembleRelease bundleRelease -PversionName=1.0.0 -PversionCode=10000
+./gradlew assembleGithubRelease bundlePlayRelease -PversionName=1.0.0 -PversionCode=10000
 ```
 
 CI computes `versionCode = major*10000 + minor*100 + patch` from the tag. For pre-release tags
@@ -90,6 +110,10 @@ Repository secrets used by `.github/workflows/release.yml`:
 | `ANDROID_KEYSTORE_PASSWORD` | keystore password |
 | `ANDROID_KEY_ALIAS` | `upload` |
 | `ANDROID_KEY_PASSWORD` | key password |
+
+Before tagging, rename the "Unreleased" heading in `CHANGELOG.md` to the version (`## X.Y.Z`). The release job
+copies that section into the release notes (the update dialog shows it) and fails if it is missing; a
+pre-release tag such as `v1.2.0-rc.1` uses the `1.2.0-rc.1` section or else the `1.2.0` one.
 
 Pushing a tag `vX.Y.Z` builds `tsundoku_X.Y.Z_android.apk` and `.aab`, writes `SHA256SUMS` and creates the
 GitHub release. If `ANDROID_KEYSTORE_BASE64` is empty the build is skipped with a notice and the release

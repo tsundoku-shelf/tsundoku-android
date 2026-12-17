@@ -83,6 +83,26 @@
         </activity>
 
         <!--
+            Actions requested by the web app (change server, check for updates), see
+            AppActionActivity. Exported because the browser, another app, must reach it. No UI.
+        -->
+        <activity
+            android:name=".AppActionActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="app"
+                    android:scheme="tsundoku" />
+            </intent-filter>
+        </activity>
+
+        <!--
             Own task affinity: the "Change server" shortcut starts this with CLEAR_TASK, which must
             not wipe a running TWA that lives in the app's default task.
         -->

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_check_updates">Nach Updates suchen</string>
+    <string name="shortcut_check_updates_long">Nach App-Updates suchen</string>
+    <string name="update_title">App-Update</string>
+    <string name="update_heading_available">Update verfügbar</string>
+    <string name="update_heading_current">Alles aktuell</string>
+    <string name="update_checking">Suche nach Updates…</string>
+    <string name="update_available">Version %1$s ist verfügbar (installiert: %2$s).</string>
+    <string name="update_whats_new">Neu in Version %1$s</string>
+    <string name="update_up_to_date">Du bist auf dem neuesten Stand (Version %1$s).</string>
+    <string name="update_action_update">Aktualisieren</string>
+    <string name="update_action_later">Später</string>
+    <string name="update_action_back">Zurück zu Tsundoku</string>
+    <string name="update_footer">Updates kommen von GitHub und werden vor der Installation geprüft.</string>
+    <string name="update_action_close">Schließen</string>
+    <string name="update_action_retry">Erneut versuchen</string>
+    <string name="update_downloading">Lade Version %1$s herunter… %2$d%%</string>
+    <string name="update_installing">Installiere…</string>
+    <string name="update_permission_needed">Erlaube Tsundoku im nächsten Bildschirm, Apps zu installieren, und komm dann zurück.</string>
+    <string name="update_permission_denied">Das Installieren von Updates ist nicht erlaubt. Erlaube es in den Einstellungen und versuche es erneut.</string>
+    <string name="update_error_offline">GitHub ist nicht erreichbar. Prüfe deine Verbindung.</string>
+    <string name="update_error_rate_limited">GitHub begrenzt gerade die Anfragen. Versuche es später erneut.</string>
+    <string name="update_error_http">GitHub hat mit einem Fehler geantwortet (HTTP %1$d).</string>
+    <string name="update_error_no_release">Kein Release gefunden.</string>
+    <string name="update_error_bad_release">Das neueste Release konnte nicht gelesen werden oder enthält keine App-Datei.</string>
+    <string name="update_error_checksum">Der Download ist beschädigt: Die Prüfsumme stimmt nicht überein. Es wurde nichts installiert.</string>
+    <string name="update_error_install">Das Update konnte nicht installiert werden: %1$s</string>
+    <string name="update_label_installed">Installiert</string>
+    <string name="update_label_available">Verfügbar</string>
+    <string name="update_status_current">Aktuell</string>
+</resources>
