@@ -25,7 +25,13 @@ screenshot() { timeout 30 "$adb" exec-out screencap -p > "$out/$1.png" || true; 
 cleanup() {
     status=$?
     set +e
-    if [ "$status" -ne 0 ]; then screenshot failure; cp "$out/ui.xml" "$out/failure-ui.xml"; fi
+    if [ "$status" -ne 0 ]; then
+        screenshot failure
+        cp "$out/ui.xml" "$out/failure-ui.xml"
+        echo "== Last uiautomator output"; cat "$out/uiautomator.log"
+        echo "== Last view hierarchy"; tail -c 6000 "$out/ui.xml"; echo
+        echo "== Log of the app"; grep -E "Tsundoku|Gecko|AndroidRuntime|FATAL|ActivityManager" "$out/logcat.txt" | tail -n 150 | cut -c1-400
+    fi
     if [ -n "$container" ]; then docker logs "$container" > "$out/server.log" 2>&1; docker rm -f "$container" >/dev/null; fi
     [ -n "$logcat_pid" ] && kill "$logcat_pid"
     timeout 30 "$adb" emu kill >/dev/null 2>&1
@@ -39,7 +45,7 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 # Dumps the current view hierarchy (including the web page's accessibility tree) to $out/ui.xml.
 dump_ui() {
     : > "$out/ui.xml"
-    timeout 60 "$adb" shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || return 0
+    timeout 60 "$adb" shell uiautomator dump /sdcard/ui.xml > "$out/uiautomator.log" 2>&1 || return 0
     timeout 30 "$adb" shell cat /sdcard/ui.xml > "$out/ui.xml" || true
 }
 
