@@ -12,4 +12,6 @@
     <string name="legacy_download_started">Lade %1$s herunter…</string>
     <string name="legacy_download_done">Gespeichert unter %1$s</string>
     <string name="legacy_download_failed">Der Download ist fehlgeschlagen.</string>
+    <!-- Replaces the text of src/main: old Android versions have no app shortcuts. -->
+    <string name="setup_note">Der Server muss über HTTPS erreichbar sein. Die Adresse kannst du später in den Einstellungen von Tsundoku (Android-App) ändern.</string>
 </resources>

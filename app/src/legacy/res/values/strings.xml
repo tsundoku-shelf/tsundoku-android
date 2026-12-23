@@ -13,4 +13,6 @@
     <string name="legacy_download_started">Downloading %1$s…</string>
     <string name="legacy_download_done">Saved to %1$s</string>
     <string name="legacy_download_failed">The download failed.</string>
+    <!-- Replaces the text of src/main: old Android versions have no app shortcuts. -->
+    <string name="setup_note">The server must be reachable over HTTPS. You can change the address later in Tsundoku\'s settings (Android app).</string>
 </resources>
