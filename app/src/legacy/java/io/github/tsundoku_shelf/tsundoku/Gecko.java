@@ -27,6 +27,8 @@ final class Gecko {
             settings.remoteDebuggingEnabled(BuildConfig.DEBUG);
             settings.consoleOutput(BuildConfig.DEBUG);
             settings.aboutConfigEnabled(false);
+            // Also trust certificate authorities the user installed in Android (private servers).
+            settings.enterpriseRootsEnabled(true);
             runtime = GeckoRuntime.create(context.getApplicationContext(), settings.build());
         }
         return runtime;
