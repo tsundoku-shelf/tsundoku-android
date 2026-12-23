@@ -26,19 +26,33 @@ android {
         versionCode appVersionCode
         versionName appVersionName
         buildConfigField 'boolean', 'BAR_EXPERIMENTS', barExperiments.toString()
+        manifestPlaceholders = [appLabel: '@string/app_name']
     }
 
-    // "github" is the APK on GitHub Releases with the built-in updater (src/github); "play" is the
-    // Google Play bundle without it (Play does not allow REQUEST_INSTALL_PACKAGES for this).
+    // "github" is the APK on GitHub Releases with the built-in updater (src/updater); "play" is the
+    // Google Play bundle without it (Play does not allow REQUEST_INSTALL_PACKAGES for this). Both
+    // show the server in a Trusted Web Activity (src/twa).
     flavorDimensions 'distribution'
     productFlavors {
         github {
             dimension 'distribution'
             buildConfigField 'boolean', 'UPDATER', 'true'
+            buildConfigField 'String', 'UPDATE_APK_SUFFIX', '"_android.apk"'
         }
         play {
             dimension 'distribution'
             buildConfigField 'boolean', 'UPDATER', 'false'
+        }
+    }
+
+    // Code shared by two flavors. Their manifests are added in androidComponents below.
+    sourceSets {
+        github {
+            java.srcDirs += ['src/twa/java', 'src/updater/java']
+            res.srcDirs += 'src/updater/res'
+        }
+        play {
+            java.srcDirs += 'src/twa/java'
         }
     }
 
@@ -82,7 +96,19 @@ android {
     }
 }
 
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        if (variant.flavorName in ['github', 'play']) {
+            variant.sources.manifests.addStaticManifestFile('src/twa/AndroidManifest.xml')
+        }
+        if (variant.flavorName == 'github') {
+            variant.sources.manifests.addStaticManifestFile('src/updater/AndroidManifest.xml')
+        }
+    }
+}
+
 dependencies {
     // Trusted Web Activity launcher (pulls in androidx.browser and androidx.activity).
-    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+    githubImplementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+    playImplementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
 }

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- GitHub APK only: installs the downloaded update. Not allowed for this use on Google Play. -->
+    <!-- GitHub APKs only (github, legacy): installs the downloaded update. Not allowed for this use on Google Play. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application>

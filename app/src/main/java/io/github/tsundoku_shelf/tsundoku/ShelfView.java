@@ -68,12 +68,12 @@ public class ShelfView extends View {
     public ShelfView(Context context, AttributeSet attrs) {
         super(context, attrs);
         for (int i = 0; i < colors.length; i++) {
-            colors[i] = getResources().getColor(SPINE_COLORS[i], context.getTheme());
+            colors[i] = Compat.color(context, SPINE_COLORS[i]);
         }
-        accent = getResources().getColor(R.color.tsundoku_accent, context.getTheme());
-        boardTop = getResources().getColor(R.color.tsundoku_board_top, context.getTheme());
-        boardMid = getResources().getColor(R.color.tsundoku_board_mid, context.getTheme());
-        boardBottom = getResources().getColor(R.color.tsundoku_board_bottom, context.getTheme());
+        accent = Compat.color(context, R.color.tsundoku_accent);
+        boardTop = Compat.color(context, R.color.tsundoku_board_top);
+        boardMid = Compat.color(context, R.color.tsundoku_board_mid);
+        boardBottom = Compat.color(context, R.color.tsundoku_board_bottom);
     }
 
     /** Replaces the leaning book by an upright spine in the accent colour that drops in. */

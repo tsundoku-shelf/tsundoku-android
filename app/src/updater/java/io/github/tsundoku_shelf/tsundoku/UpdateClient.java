@@ -1,5 +1,7 @@
 package io.github.tsundoku_shelf.tsundoku;
 
+import android.content.Context;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.StringRes;
 
@@ -13,16 +15,16 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Network side of the updater (GitHub APK only): release lookup, download, checksum. */
+/** Network side of the updater (GitHub APKs only): release lookup, download, checksum. */
 final class UpdateClient {
     /** Release assets must come from this repository's release downloads. */
     private static final String DOWNLOAD_PREFIX =
@@ -78,26 +80,20 @@ final class UpdateClient {
 
     /** Blocking; call from a background thread. */
     @NonNull
-    static Release fetchLatest() throws UpdateException {
+    static Release fetchLatest(Context context) throws UpdateException {
         String body;
-        try {
-            HttpURLConnection c = open(LATEST_URL);
-            c.setRequestProperty("Accept", "application/vnd.github+json");
-            try {
-                int code = c.getResponseCode();
-                if (code == 403 || code == 429) {
-                    throw new UpdateException(R.string.update_error_rate_limited);
-                }
-                if (code == 404) {
-                    throw new UpdateException(R.string.update_error_no_release);
-                }
-                if (code != 200) {
-                    throw new UpdateException(R.string.update_error_http, code);
-                }
-                body = readAll(c.getInputStream());
-            } finally {
-                c.disconnect();
+        try (Http response = open(context, LATEST_URL, "application/vnd.github+json")) {
+            int code = response.code();
+            if (code == 403 || code == 429) {
+                throw new UpdateException(R.string.update_error_rate_limited);
             }
+            if (code == 404) {
+                throw new UpdateException(R.string.update_error_no_release);
+            }
+            if (code != 200) {
+                throw new UpdateException(R.string.update_error_http, code);
+            }
+            body = readAll(response.body());
         } catch (IOException e) {
             throw new UpdateException(R.string.update_error_offline);
         }
@@ -123,7 +119,7 @@ final class UpdateClient {
                 throw new UpdateException(R.string.update_error_bad_release);
             }
             String version = major + "." + minor + "." + patch;
-            String apkName = "tsundoku_" + version + "_android.apk";
+            String apkName = "tsundoku_" + version + BuildConfig.UPDATE_APK_SUFFIX;
             String apkUrl = null;
             String sumsUrl = null;
             JSONArray assets = o.getJSONArray("assets");
@@ -183,17 +179,15 @@ final class UpdateClient {
      * Downloads the APK into {@code target} and verifies it against SHA256SUMS. Blocking. The file
      * is deleted when anything fails.
      */
-    static void download(Release r, File target, Progress progress) throws UpdateException {
+    static void download(Context context, Release r, File target, Progress progress)
+            throws UpdateException {
         try {
             String sums;
-            HttpURLConnection sc = open(r.sumsUrl);
-            try {
-                if (sc.getResponseCode() != 200) {
-                    throw new UpdateException(R.string.update_error_http, sc.getResponseCode());
+            try (Http response = open(context, r.sumsUrl, null)) {
+                if (response.code() != 200) {
+                    throw new UpdateException(R.string.update_error_http, response.code());
                 }
-                sums = readAll(sc.getInputStream());
-            } finally {
-                sc.disconnect();
+                sums = readAll(response.body());
             }
             String expected = expectedHash(sums, r.apkName);
             if (expected == null) {
@@ -201,13 +195,12 @@ final class UpdateClient {
             }
 
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            HttpURLConnection c = open(r.apkUrl);
-            try {
-                if (c.getResponseCode() != 200) {
-                    throw new UpdateException(R.string.update_error_http, c.getResponseCode());
+            try (Http response = open(context, r.apkUrl, null)) {
+                if (response.code() != 200) {
+                    throw new UpdateException(R.string.update_error_http, response.code());
                 }
-                long total = c.getContentLengthLong();
-                try (InputStream in = c.getInputStream();
+                long total = response.contentLength();
+                try (InputStream in = response.body();
                      OutputStream out = new FileOutputStream(target)) {
                     byte[] buf = new byte[16 * 1024];
                     long done = 0;
@@ -219,8 +212,6 @@ final class UpdateClient {
                         progress.onProgress(done, total);
                     }
                 }
-            } finally {
-                c.disconnect();
             }
             if (!expected.equals(hex(digest.digest()))) {
                 throw new UpdateException(R.string.update_error_checksum);
@@ -254,13 +245,13 @@ final class UpdateClient {
         return null;
     }
 
-    private static HttpURLConnection open(String url) throws IOException {
-        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        c.setConnectTimeout(TIMEOUT_MS);
-        c.setReadTimeout(TIMEOUT_MS);
-        c.setInstanceFollowRedirects(true);
-        c.setRequestProperty("User-Agent", "tsundoku-android/" + BuildConfig.VERSION_NAME);
-        return c;
+    private static Http open(Context context, String url, String accept) throws IOException {
+        Map<String, String> headers = new HashMap<>();
+        headers.put("User-Agent", "tsundoku-android/" + BuildConfig.VERSION_NAME);
+        if (accept != null) {
+            headers.put("Accept", accept);
+        }
+        return Http.get(context, url, headers, TIMEOUT_MS);
     }
 
     private static String readAll(InputStream in) throws IOException {

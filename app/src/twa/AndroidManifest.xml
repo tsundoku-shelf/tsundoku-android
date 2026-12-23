@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+        Trusted Web Activity part (github and play flavors, added in app/build.gradle).
+
+        No "asset_statements" meta-data here on purpose. This app works with any self-hosted
+        Tsundoku instance, each on its own domain, so there is no fixed site to declare.
+        Chrome verifies the relation from the website side: every Tsundoku server serves
+        /.well-known/assetlinks.json listing this package and the app's signing certificates.
+        If that check fails the app still works, but Chrome shows a URL bar.
+    -->
+    <application
+        android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity">
+
+        <!--
+            Required: LauncherActivity enables or disables this component (and adds a "Site settings"
+            shortcut) on every launch, which throws if the component is not declared. No
+            MANAGE_SPACE_URL here because the server differs per user; current Chrome versions
+            show the settings of the app's verified origin without it.
+        -->
+        <activity
+            android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="${appLabel}">
+
+            <!-- Required by android-browser-helper; the real URL is the stored server (MainActivity). -->
+            <meta-data
+                android:name="android.support.customtabs.trusted.DEFAULT_URL"
+                android:value="https://localhost/" />
+            <meta-data
+                android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR"
+                android:resource="@color/twa_bar_light" />
+            <meta-data
+                android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR_DARK"
+                android:resource="@color/twa_bar_dark" />
+            <meta-data
+                android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR"
+                android:resource="@color/twa_bar_light" />
+            <meta-data
+                android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR_DARK"
+                android:resource="@color/twa_bar_dark" />
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity>
+
+        <!--
+            Receives the system bar colours from the web app (intent://bar?... handled by Chrome,
+            see ThemeSyncActivity). Exported because Chrome, another app, must reach it. No UI.
+        -->
+        <activity
+            android:name=".ThemeSyncActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="bar"
+                    android:scheme="tsundoku" />
+            </intent-filter>
+        </activity>
+
+        <!--
+            Actions requested by the web app (change server, check for updates), see
+            AppActionActivity. Exported because the browser, another app, must reach it. No UI.
+        -->
+        <activity
+            android:name=".AppActionActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="app"
+                    android:scheme="tsundoku" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

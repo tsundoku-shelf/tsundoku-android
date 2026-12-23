@@ -5,8 +5,6 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 
-import java.util.regex.Pattern;
-
 /**
  * Receives the system bar colours from the Tsundoku web app. When the theme or light/dark mode
  * changes inside the TWA, the page navigates to
@@ -28,7 +26,6 @@ import java.util.regex.Pattern;
  * server (the url is accepted only on the stored server's origin), which is acceptable.
  */
 public class ThemeSyncActivity extends Activity {
-    private static final Pattern HEX = Pattern.compile("^[0-9a-fA-F]{6}$");
     private static final long LOOP_GUARD_MS = 15_000;
 
     @Override
@@ -51,12 +48,9 @@ public class ThemeSyncActivity extends Activity {
                 target = ServerStore.sameOriginOrNull(this, Uri.parse(urlParam));
             }
 
-            String lightHex = data.getQueryParameter("light");
-            String darkHex = data.getQueryParameter("dark");
-            if (lightHex != null && darkHex != null
-                    && HEX.matcher(lightHex).matches() && HEX.matcher(darkHex).matches()) {
-                int light = 0xFF000000 | Integer.parseInt(lightHex, 16);
-                int dark = 0xFF000000 | Integer.parseInt(darkHex, 16);
+            Integer light = ServerStore.parseHexColor(data.getQueryParameter("light"));
+            Integer dark = ServerStore.parseHexColor(data.getQueryParameter("dark"));
+            if (light != null && dark != null) {
                 int[] stored = ServerStore.getBarColors(this);
                 if (stored == null || stored[0] != light || stored[1] != dark) {
                     ServerStore.setBarColors(this, light, dark);
