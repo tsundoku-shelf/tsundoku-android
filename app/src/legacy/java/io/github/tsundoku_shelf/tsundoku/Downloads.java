@@ -29,7 +29,7 @@ final class Downloads {
     private static final Pattern NAME_EXTENDED =
             Pattern.compile("filename\\*\\s*=\\s*UTF-8''([^;]+)", Pattern.CASE_INSENSITIVE);
     private static final Pattern NAME_PLAIN = Pattern.compile(
-            "filename\\s*=\\s*(?:\"((?:\\\\.|[^\"])*)\"|([^;]+))", Pattern.CASE_INSENSITIVE);
+            "filename\\s*=\\s*(?:\"((?:[^\"\\\\]|\\\\.)*)\"|([^;]+))", Pattern.CASE_INSENSITIVE);
 
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
 

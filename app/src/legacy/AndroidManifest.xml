@@ -3,7 +3,7 @@
 
     <!-- Legacy flavor: one activity with the bundled browser engine (GeckoView), nothing exported
          besides the launcher. The web app's intent:// links are handled inside the engine. -->
-    <application>
+    <application android:allowBackup="false">
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode"

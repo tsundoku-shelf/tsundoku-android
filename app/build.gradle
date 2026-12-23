@@ -119,6 +119,8 @@ android {
         checkReleaseBuilds false
         // Library versions are managed deliberately (Dependabot), not by lint.
         disable 'GradleDependency', 'NewerVersionAvailable', 'AndroidGradlePluginVersion'
+        // Reported for media notification code inside GeckoView; the app posts no notifications.
+        disable 'NotificationPermission'
     }
 }
 

@@ -11,6 +11,7 @@
         If that check fails the app still works, but Chrome shows a URL bar.
     -->
     <application
+        android:allowBackup="false"
         android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity">
 
         <!--
