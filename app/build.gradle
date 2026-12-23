@@ -11,6 +11,15 @@ def appVersionCode = Integer.parseInt((findProperty('versionCode') ?: '1').toStr
 // test builds: -PbarExperiments=true.
 def barExperiments = (findProperty('barExperiments') ?: 'false').toString().toBoolean()
 
+// ABI of the legacy flavor (bundled browser engine): armeabi-v7a for old tablets, -PlegacyAbi=x86_64
+// for emulator tests.
+def legacyAbi = (findProperty('legacyAbi') ?: 'armeabi-v7a').toString()
+if (!(legacyAbi in ['armeabi-v7a', 'x86_64'])) {
+    throw new GradleException("legacyAbi must be armeabi-v7a or x86_64, not ${legacyAbi}")
+}
+// The last GeckoView that runs on Android 5 (145 needs API 26). Do not update.
+def geckoViewVersion = '144.0.20251027123126'
+
 // Release signing comes from the environment (CI secrets). Without it the release build stays unsigned.
 def keystorePath = System.getenv('ANDROID_KEYSTORE_PATH')
 def hasSigning = keystorePath != null && !keystorePath.isEmpty() && file(keystorePath).isFile()
@@ -29,9 +38,10 @@ android {
         manifestPlaceholders = [appLabel: '@string/app_name']
     }
 
-    // "github" is the APK on GitHub Releases with the built-in updater (src/updater); "play" is the
-    // Google Play bundle without it (Play does not allow REQUEST_INSTALL_PACKAGES for this). Both
-    // show the server in a Trusted Web Activity (src/twa).
+    // "github" is the APK on GitHub Releases with the built-in updater; "play" is the Google Play
+    // bundle without it (Play does not allow REQUEST_INSTALL_PACKAGES for this). Both show the
+    // server in a Trusted Web Activity (src/twa). "legacy" is the GitHub APK for old devices
+    // (Android 5+) with a bundled browser engine instead.
     flavorDimensions 'distribution'
     productFlavors {
         github {
@@ -43,6 +53,18 @@ android {
             dimension 'distribution'
             buildConfigField 'boolean', 'UPDATER', 'false'
         }
+        legacy {
+            dimension 'distribution'
+            minSdk 21
+            applicationIdSuffix '.legacy'
+            manifestPlaceholders = [appLabel: '@string/app_name_legacy']
+            buildConfigField 'boolean', 'UPDATER', 'true'
+            buildConfigField 'String', 'UPDATE_APK_SUFFIX', '"_legacy_android.apk"'
+            ndk {
+                abiFilters legacyAbi
+            }
+            proguardFile 'src/legacy/proguard-rules.pro'
+        }
     }
 
     // Code shared by two flavors. Their manifests are added in androidComponents below.
@@ -53,6 +75,10 @@ android {
         }
         play {
             java.srcDirs += 'src/twa/java'
+        }
+        legacy {
+            java.srcDirs += 'src/updater/java'
+            res.srcDirs += 'src/updater/res'
         }
     }
 
@@ -101,7 +127,7 @@ androidComponents {
         if (variant.flavorName in ['github', 'play']) {
             variant.sources.manifests.addStaticManifestFile('src/twa/AndroidManifest.xml')
         }
-        if (variant.flavorName == 'github') {
+        if (variant.flavorName in ['github', 'legacy']) {
             variant.sources.manifests.addStaticManifestFile('src/updater/AndroidManifest.xml')
         }
     }
@@ -111,4 +137,7 @@ dependencies {
     // Trusted Web Activity launcher (pulls in androidx.browser and androidx.activity).
     githubImplementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
     playImplementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+
+    legacyImplementation "org.mozilla.geckoview:geckoview-${legacyAbi}:${geckoViewVersion}"
+    legacyImplementation 'androidx.annotation:annotation:1.9.1'
 }

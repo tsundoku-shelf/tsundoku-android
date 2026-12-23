@@ -11,6 +11,13 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // GeckoView, the browser engine of the legacy flavor; nothing else is taken from here.
+        maven {
+            url = 'https://maven.mozilla.org/maven2'
+            content {
+                includeGroup 'org.mozilla.geckoview'
+            }
+        }
     }
 }
 

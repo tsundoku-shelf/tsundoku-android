@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name_legacy" translatable="false">Tsundoku Legacy</string>
+    <string name="legacy_error_title">Page not loaded</string>
+    <string name="legacy_error_network">The server could not be reached. Check your connection and try again.</string>
+    <string name="legacy_error_tls">The connection is not secure: the server\'s certificate could not be verified. Check the certificate of your server and the date and time of this device.</string>
+    <string name="legacy_error_crash">The page stopped working several times in a row. The device may be low on memory; close other apps and try again.</string>
+    <string name="legacy_no_app">No app can open this link.</string>
+    <string name="legacy_leave_title">Leave page?</string>
+    <string name="legacy_leave_message">Changes you made may not be saved.</string>
+    <string name="legacy_leave">Leave</string>
+    <string name="legacy_stay">Stay</string>
+    <string name="legacy_download_started">Downloading %1$s…</string>
+    <string name="legacy_download_done">Saved to %1$s</string>
+    <string name="legacy_download_failed">The download failed.</string>
+</resources>
