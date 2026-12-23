@@ -56,7 +56,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew assembleGithubRelease bundlePlayRelease -PversionName="$VERSION_NAME" -PversionCode="$VERSION_CODE"
+        run: ./gradlew assembleGithubRelease assembleLegacyRelease bundlePlayRelease -PversionName="$VERSION_NAME" -PversionCode="$VERSION_CODE"
       - name: Collect outputs
         if: steps.signing.outputs.signed == 'true'
         run: |
@@ -66,6 +66,8 @@ jobs:
           # Stable name for website links (releases/latest/download/tsundoku_android.apk); the
           # in-app updater keeps using the versioned name.
           cp app/build/outputs/apk/github/release/app-github-release.apk "dist/tsundoku_android.apk"
+          cp app/build/outputs/apk/legacy/release/app-legacy-release.apk "dist/tsundoku_${VERSION_NAME}_legacy_android.apk"
+          cp app/build/outputs/apk/legacy/release/app-legacy-release.apk "dist/tsundoku_legacy_android.apk"
           cp app/build/outputs/bundle/playRelease/app-play-release.aab "dist/tsundoku_${VERSION_NAME}_android.aab"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.signing.outputs.signed == 'true'
@@ -123,6 +125,7 @@ jobs:
             echo "## Install"
             echo
             echo "Android app for [Tsundoku](https://github.com/tsundoku-shelf/tsundoku). Install the APK, then enter the address of your server."
+            echo "Old devices with Android 5 to 7 (for example Fire tablets): use \`tsundoku_${version}_legacy_android.apk\`, the legacy app with its own browser engine."
             echo "Verify downloads with \`SHA256SUMS\`."
           } > notes.md
           gh release create "$TAG" "${files[@]}" \

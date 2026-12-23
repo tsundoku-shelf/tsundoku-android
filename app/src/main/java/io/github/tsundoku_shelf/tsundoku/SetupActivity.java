@@ -1,6 +1,7 @@
 package io.github.tsundoku_shelf.tsundoku;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
@@ -21,13 +22,12 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 
 /** Asks for the address of the user's Tsundoku server, checks it, and opens it. */
 public class SetupActivity extends Activity {
-    /** Set by AppActionActivity: the web app asked for this screen (its browser tab is gone). */
+    /** Set when the web app asked for this screen (AppActionActivity; legacy: MainActivity). */
     static final String EXTRA_FROM_APP = "io.github.tsundoku_shelf.tsundoku.FROM_APP";
 
     /** Normalised server address (from the website's "Open in app") to prefill; user must confirm. */
@@ -166,8 +166,9 @@ public class SetupActivity extends Activity {
         }
         urlInput.setText(base);
         setChecking(true);
+        final Context appContext = getApplicationContext();
         new Thread(() -> {
-            final int result = check(base);
+            final int result = check(appContext, base);
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) {
                     return;
@@ -183,29 +184,19 @@ public class SetupActivity extends Activity {
     }
 
     /** Returns 0 when {@code base} answers like a Tsundoku server, otherwise an error string id. */
-    private static int check(String base) {
-        HttpURLConnection conn = null;
-        try {
-            conn = (HttpURLConnection) new URL(base + "/api/v1/health").openConnection();
-            conn.setConnectTimeout(TIMEOUT_MS);
-            conn.setReadTimeout(TIMEOUT_MS);
-            conn.setRequestProperty("Accept", "application/json");
-            conn.setUseCaches(false);
-            int code = conn.getResponseCode();
-            if (code != HttpURLConnection.HTTP_OK) {
+    private static int check(Context context, String base) {
+        try (Http response = Http.get(context, base + "/api/v1/health",
+                Collections.singletonMap("Accept", "application/json"), TIMEOUT_MS)) {
+            if (response.code() != 200) {
                 return R.string.setup_error_not_tsundoku;
             }
-            String body = readLimited(conn.getInputStream());
+            String body = readLimited(response.body());
             JSONObject json = new JSONObject(body);
             return json.has("status") ? 0 : R.string.setup_error_not_tsundoku;
         } catch (JSONException e) {
             return R.string.setup_error_not_tsundoku;
         } catch (IOException e) {
             return R.string.setup_error_unreachable;
-        } finally {
-            if (conn != null) {
-                conn.disconnect();
-            }
         }
     }
 

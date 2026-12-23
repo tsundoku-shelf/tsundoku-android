@@ -36,7 +36,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Full-screen update screen of the GitHub APK (styled like the Tsundoku web app: app bar and cards): offers a known update
+ * Full-screen update screen of the GitHub APKs (styled like the Tsundoku web app: app bar and cards): offers a known update
  * at launch (EXTRA_FROM_LAUNCH) or, started from the "Check for updates" shortcut or the web app
  * (EXTRA_FROM_APP, which also relaunches the app when closed), checks right away. Downloads, verifies and
  * installs through PackageInstaller.
@@ -217,7 +217,7 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
     /** Icon in the tile of the card header, tinted in the given colour. */
     private void setIcon(int drawableRes, int colorRes) {
         icon.setImageResource(drawableRes);
-        icon.setImageTintList(getColorStateList(colorRes));
+        icon.setImageTintList(Compat.colorStateList(this, colorRes));
     }
 
     private void showBusy(String text, boolean indeterminate) {
@@ -299,7 +299,7 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
     /** Bullet lines get an accent coloured dot and a hanging indent. */
     private CharSequence styleBullets(String text) {
         float d = getResources().getDisplayMetrics().density;
-        int color = getResources().getColor(R.color.tsundoku_accent, getTheme());
+        int color = Compat.color(this, R.color.tsundoku_accent);
         SpannableStringBuilder sb = new SpannableStringBuilder();
         String[] lines = text.split("\n", -1);
         for (int i = 0; i < lines.length; i++) {
@@ -489,7 +489,7 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
                     throw new UpdateClient.UpdateException(R.string.update_error_offline);
                 }
                 final int[] last = {-1};
-                UpdateClient.download(r, apk, (done, total) -> {
+                UpdateClient.download(getApplicationContext(), r, apk, (done, total) -> {
                     int pct = total > 0 ? (int) (done * 100 / total) : 0;
                     if (pct != last[0]) {
                         last[0] = pct;

@@ -10,20 +10,61 @@ self-hosted instance: on first start you enter your server address, the app chec
 `<server>/api/v1/health`, remembers the address and opens your server fullscreen. Chrome (or another
 TWA-capable browser) renders the page; without one the app falls back to a Custom Tab.
 
+For old devices without a current browser there is a second app, the [legacy app](#legacy-app).
+
 Licensed under AGPL-3.0-only, see [LICENSE](LICENSE).
 
 ## Structure
 
-- `app/src/main/java/io/github/tsundoku_shelf/tsundoku/`
-  - `MainActivity`: launcher entry. Launches the TWA to the stored server, or opens `SetupActivity`.
-  - `SetupActivity`: native setup screen (address input, validation, error messages).
-  - `ServerStore`: stored server URL (SharedPreferences) and input normalisation.
-- `app/src/main/res/`: layouts, themes (light/dark), strings (English, German), adaptive icon, the
-  "Change server" and "Check for updates" static shortcuts (`xml/shortcuts.xml`; long-press the app icon).
-- `.github/workflows/`: CI (debug build + lint) and release (signed APK + AAB).
+The app has three flavors: `github` (APK on GitHub Releases), `play` (Google Play) and `legacy` (old devices).
+Java sources are in `io/github/tsundoku_shelf/tsundoku/` below each `java/` folder.
+
+- `app/src/main/` (all flavors): `SetupActivity` (native setup screen), `ServerStore` (server URL, bar colours),
+  the shelf drawing, layouts, themes (light/dark), strings (English, German), adaptive icon and the
+  "Change server" static shortcut (`xml/shortcuts.xml`; long-press the app icon).
+- `app/src/twa/` (`github`, `play`): `MainActivity` (launches the TWA), `ThemeSyncActivity`, `AppActionActivity`,
+  `Http` (HttpURLConnection).
+- `app/src/updater/` (`github`, `legacy`): the built-in updater and its screen.
+- `app/src/legacy/`: `MainActivity` (GeckoView), `Gecko` (the engine's runtime), `Http` (requests through the
+  engine), `Prompts` (dialogs, file picker), `Downloads`, the load error view.
+- `app/src/github/` and `app/src/play/`: shortcuts with "Check for updates", and the Play variant of `Updater`.
+- `scripts/legacy-emulator-test.sh`: smoke test of the legacy app on an Android 5.1 emulator.
+- `.github/workflows/`: CI (debug builds, lint, emulator test) and release (signed APKs + AAB).
 
 Address handling: input is trimmed, `https://` is added when missing, path/query are dropped. Plain
 `http://` is refused: a TWA needs HTTPS and the app disables cleartext traffic.
+
+## Legacy app
+
+"Tsundoku Legacy" is for devices whose browser is too old or missing for the normal app, for example the Amazon
+Fire HD 10 (2017, Android 5.1). It runs on **Android 5.0 (API 21) or newer** and installs beside the normal app
+(application id `io.github.tsundoku_shelf.tsundoku.legacy`). Instead of a Trusted Web Activity it shows your
+server with a bundled browser engine, [GeckoView](https://geckoview.dev/). The engine also makes its requests
+(server check, updates) with its own root certificates, so servers with Let's Encrypt certificates work although
+Android 5 does not trust them itself.
+
+**The engine is frozen at GeckoView 144**, the last version for Android 5. It gets **no security updates**, so use
+the legacy app only for your own Tsundoku server. On Android 8 or newer with a current browser, use the normal app.
+
+- The app stays on your server; new windows and mail links open in another app. Sign-in through an OpenID Connect
+  provider works (https pages only).
+- It identifies itself with `TsundokuLegacy/<version>` in the user agent; the server's web app needs to know this
+  token to report bar colours and to offer "Change server" and "Check for updates" in its settings.
+- Downloads are saved to the app's own folder (`Android/data/io.github.tsundoku_shelf.tsundoku.legacy/files/Download`).
+- The release APK `tsundoku_X.Y.Z_legacy_android.apk` (stable name `tsundoku_legacy_android.apk`) is built for 32-bit
+  ARM (`armeabi-v7a`), which also runs on most 64-bit ARM devices (not on 64-bit-only ones; use the normal app there). It updates itself like the normal APK. It is not
+  on Google Play.
+
+Build:
+
+```sh
+./gradlew assembleLegacyDebug                      # armeabi-v7a
+./gradlew assembleLegacyDebug -PlegacyAbi=x86_64   # for an emulator
+./gradlew lintLegacyDebug
+```
+
+GeckoView comes from `https://maven.mozilla.org/maven2`. Debug builds allow remote debugging and accept
+`--es debugUrl http://10.0.2.2:<port>/` when started with `adb shell am start` (a server on the emulator's host).
 
 ## System bar colours
 
@@ -123,7 +164,7 @@ Before tagging, rename the "Unreleased" heading in `CHANGELOG.md` to the version
 copies that section into the release notes (the update dialog shows it) and fails if it is missing; a
 pre-release tag such as `v1.2.0-rc.1` uses the `1.2.0-rc.1` section or else the `1.2.0` one.
 
-Pushing a tag `vX.Y.Z` builds `tsundoku_X.Y.Z_android.apk` and `.aab`, writes `SHA256SUMS` and creates the
+Pushing a tag `vX.Y.Z` builds `tsundoku_X.Y.Z_android.apk`, `tsundoku_X.Y.Z_legacy_android.apk` and the `.aab`, writes `SHA256SUMS` and creates the
 GitHub release. If `ANDROID_KEYSTORE_BASE64` is empty the build is skipped with a notice and the release
 is created without files. The release build reads the signing config from `ANDROID_KEYSTORE_PATH`,
 `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`; without them it stays unsigned.

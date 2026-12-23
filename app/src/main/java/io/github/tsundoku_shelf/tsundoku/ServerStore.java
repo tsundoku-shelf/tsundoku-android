@@ -7,6 +7,7 @@ import android.net.Uri;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 /** Stores the base URL of the user's Tsundoku server and normalises user input. */
 final class ServerStore {
@@ -15,6 +16,8 @@ final class ServerStore {
     private static final String KEY_BAR_LIGHT = "bar_light";
     private static final String KEY_BAR_DARK = "bar_dark";
     private static final String KEY_THEME_SYNC_RELAUNCH = "theme_sync_relaunch";
+
+    private static final Pattern HEX = Pattern.compile("^[0-9a-fA-F]{6}$");
 
     private ServerStore() {}
 
@@ -52,6 +55,14 @@ final class ServerStore {
             return null;
         }
         return new int[] {prefs.getInt(KEY_BAR_LIGHT, 0), prefs.getInt(KEY_BAR_DARK, 0)};
+    }
+
+    /** Parses a bar colour sent by the web app (exactly RRGGBB) to opaque ARGB, or null. */
+    static Integer parseHexColor(String hex) {
+        if (hex == null || !HEX.matcher(hex).matches()) {
+            return null;
+        }
+        return 0xFF000000 | Integer.parseInt(hex, 16);
     }
 
     /** Stores the bar colours (opaque ARGB ints) for light and dark phone mode. */

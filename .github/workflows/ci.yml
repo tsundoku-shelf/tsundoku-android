@@ -22,8 +22,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - name: Build debug APK and run lint
-        run: ./gradlew assembleGithubDebug assemblePlayDebug lint
+      - name: Build debug APKs and run lint
+        run: ./gradlew assembleGithubDebug assemblePlayDebug assembleLegacyDebug lint lintLegacyDebug
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tsundoku-android-debug
@@ -33,7 +33,7 @@ jobs:
 
       # Test build signed with the release key, so Chrome verifies it like a real release
       # (only where the secrets exist, i.e. not on forks). Kept for a week.
-      - name: Build release-signed test APK
+      - name: Build release-signed test APKs
         if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -45,7 +45,7 @@ jobs:
           if [ -z "$KEYSTORE_BASE64" ]; then echo "::notice::No signing secrets, skipping"; exit 0; fi
           keystore="$RUNNER_TEMP/upload.jks"
           echo "$KEYSTORE_BASE64" | base64 -d > "$keystore"
-          ANDROID_KEYSTORE_PATH="$keystore" ./gradlew assembleGithubRelease -PversionName="1.0.2-pr${{ github.event.pull_request.number }}" -PversionCode=10002 -PbarExperiments=true
+          ANDROID_KEYSTORE_PATH="$keystore" ./gradlew assembleGithubRelease assembleLegacyRelease -PversionName="1.0.2-pr${{ github.event.pull_request.number }}" -PversionCode=10002 -PbarExperiments=true
           rm -f "$keystore"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
@@ -54,3 +54,38 @@ jobs:
           path: app/build/outputs/apk/github/release/*.apk
           if-no-files-found: ignore
           retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+        with:
+          name: tsundoku-android-legacy-signed-test
+          path: app/build/outputs/apk/legacy/release/*.apk
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # The legacy flavor on an Android 5.1 emulator (the x86_64 build of the same code).
+  legacy-emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Build x86_64 legacy debug APK
+        run: ./gradlew assembleLegacyDebug -PlegacyAbi=x86_64
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Test on an API 22 emulator
+        run: scripts/legacy-emulator-test.sh app/build/outputs/apk/legacy/debug/app-legacy-debug.apk emulator-results
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: legacy-emulator-results
+          path: emulator-results
+          if-no-files-found: warn
+          retention-days: 14

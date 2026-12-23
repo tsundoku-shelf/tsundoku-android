@@ -4,6 +4,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # The legacy flavor stays on GeckoView 144, the last version for Android 5 (145 needs API 26).
+      - dependency-name: "org.mozilla.geckoview:*"
   - package-ecosystem: github-actions
     directory: /
     schedule:

@@ -9,7 +9,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Built-in update check for the APK from GitHub Releases. The Google Play build has a no-op
+ * Built-in update check for the APKs from GitHub Releases (github, legacy). The Google Play build has a no-op
  * class with the same name (src/play), so MainActivity can call it in both flavors.
  */
 final class Updater {
@@ -56,7 +56,7 @@ final class Updater {
 
     /** Blocking network check that stores the result. Call from a background thread. */
     static UpdateClient.Release checkNow(Context context) throws UpdateClient.UpdateException {
-        UpdateClient.Release r = UpdateClient.fetchLatest();
+        UpdateClient.Release r = UpdateClient.fetchLatest(context);
         prefs(context).edit()
                 .putLong(KEY_LAST_CHECK, System.currentTimeMillis())
                 .putInt(KEY_CODE, r.versionCode)

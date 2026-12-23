@@ -11,6 +11,16 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // GeckoView, the browser engine of the legacy flavor, comes only from Mozilla, and nothing
+        // else does.
+        exclusiveContent {
+            forRepository {
+                maven { url = 'https://maven.mozilla.org/maven2' }
+            }
+            filter {
+                includeGroup 'org.mozilla.geckoview'
+            }
+        }
     }
 }
 
