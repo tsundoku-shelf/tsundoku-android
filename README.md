@@ -3,14 +3,12 @@
 The official Android app for [Tsundoku](https://github.com/tsundoku-shelf/tsundoku), the self-hosted
 ebook, manga and comic server. Documentation: <https://tsundoku-shelf.github.io/tsundoku/>.
 
-The app is a thin [Trusted Web Activity](https://developer.chrome.com/docs/android/trusted-web-activity/)
-(TWA) wrapper around the Tsundoku web app, built with
-[android-browser-helper](https://github.com/GoogleChrome/android-browser-helper). It works with **any**
-self-hosted instance: on first start you enter your server address, the app checks
-`<server>/api/v1/health`, remembers the address and opens your server fullscreen. Chrome (or another
-TWA-capable browser) renders the page; without one the app falls back to a Custom Tab.
+The app shows your server in [Android System WebView](https://developer.android.com/reference/android/webkit/WebView),
+the web engine that is part of Android and updates through the Play Store. It works with **any** self-hosted
+instance: on first start you enter your server address, the app checks `<server>/api/v1/health`, remembers the
+address and opens your server. No browser is needed. It runs on **Android 7.0 (API 24) or newer**.
 
-For old devices without a current browser there is a second app, the [legacy app](#legacy-app).
+For Android 5 and 6, and for old devices without a current WebView, there is a second app, the [legacy app](#legacy-app).
 
 Licensed under AGPL-3.0-only, see [LICENSE](LICENSE).
 
@@ -20,25 +18,40 @@ The app has three flavors: `github` (APK on GitHub Releases), `play` (Google Pla
 Java sources are in `io/github/tsundoku_shelf/tsundoku/` below each `java/` folder.
 
 - `app/src/main/` (all flavors): `SetupActivity` (native setup screen), `ServerStore` (server URL, bar colours),
+  the shared parts of the two apps (`SystemBars`, `AppLinks`, `ExternalLinks`, `FileNames`, the load error view),
   the shelf drawing, layouts, themes (light/dark), strings (English, German), adaptive icon and the
   "Change server" static shortcut (`xml/shortcuts.xml`; long-press the app icon).
-- `app/src/twa/` (`github`, `play`): `MainActivity` (launches the TWA), `ThemeSyncActivity`, `AppActionActivity`,
-  `Http` (HttpURLConnection).
+- `app/src/webview/` (`github`, `play`): `MainActivity` (the web view), `AppActionActivity` (links from the
+  website), `Downloads`, `Http` (HttpURLConnection), the page script `assets/app-bridge.js` and the network
+  security config. `app/src/webviewDebug/` replaces the latter in debug builds.
 - `app/src/updater/` (`github`, `legacy`): the built-in updater and its screen.
 - `app/src/legacy/`: `MainActivity` (GeckoView), `Gecko` (the engine's runtime), `Http` (requests through the
-  engine), `Prompts` (dialogs, file picker), `Downloads`, the load error view.
+  engine), `Prompts` (dialogs, file picker), `Downloads`.
 - `app/src/github/` and `app/src/play/`: shortcuts with "Check for updates", and the Play variant of `Updater`.
-- `scripts/legacy-emulator-test.sh`: smoke test of the legacy app on an Android 5.1 emulator.
-- `.github/workflows/`: CI (debug builds, lint, emulator test) and release (signed APKs + AAB).
+- `scripts/`: smoke tests of both apps on an emulator, see [Emulator tests](#emulator-tests).
+- `.github/workflows/`: CI (debug builds, lint, emulator tests) and release (signed APKs + AAB).
 
 Address handling: input is trimmed, `https://` is added when missing, path/query are dropped. Plain
-`http://` is refused: a TWA needs HTTPS and the app disables cleartext traffic.
+`http://` is refused: the app disables cleartext traffic. Certificate authorities you installed in Android are
+trusted too, for private servers.
+
+## The app
+
+- The app stays on your server. New windows and mail links open in another app; sign-in through an OpenID
+  Connect provider happens in the app (https pages only; providers that refuse embedded web views, such as
+  Google, do not work).
+- It identifies itself with `TsundokuAndroid/<version>` at the end of the user agent. For servers that do not
+  know this yet, its page script also marks the session as the Android app.
+- Pinch zoom, the file picker, the reader's fullscreen mode and offline reading work as in the browser. Camera,
+  microphone and location requests are refused.
+- Debug builds allow remote debugging and accept `--es debugUrl http://10.0.2.2:<port>/` when started with
+  `adb shell am start` (a server on the emulator's host).
 
 ## Legacy app
 
 "Tsundoku Legacy" is for devices whose browser is too old or missing for the normal app, for example the Amazon
 Fire HD 10 (2017, Android 5.1). It runs on **Android 5.0 (API 21) or newer** and installs beside the normal app
-(application id `io.github.tsundoku_shelf.tsundoku.legacy`). Instead of a Trusted Web Activity it shows your
+(application id `io.github.tsundoku_shelf.tsundoku.legacy`). Instead of the system's WebView it shows your
 server with a bundled browser engine, [GeckoView](https://geckoview.dev/). The engine also makes its requests
 (server check, updates) with its own root certificates, so servers with Let's Encrypt certificates work although
 Android 5 does not trust them itself.
@@ -68,16 +81,19 @@ GeckoView comes from `https://maven.mozilla.org/maven2`. Debug builds allow remo
 
 ## System bar colours
 
-Chrome colours a TWA's status and navigation bars only from the launching intent and ignores the page's
-`theme-color`. So the Tsundoku web app reports its colours: when the theme or light/dark mode changes it navigates to
+The status and navigation bar follow the page: the app's script (`assets/app-bridge.js`, added only to pages of
+your server) watches `<meta name="theme-color">` and reports the colour to the app, which applies it at once, sets
+dark or light icons and remembers it per light and dark phone mode for the next start. On a sign-in page of
+another site the bars keep the last colours. In the reader's fullscreen mode the bars are hidden.
 
-    intent://bar?light=RRGGBB&dark=RRGGBB&url=<percent-encoded page URL>#Intent;scheme=tsundoku;package=io.github.tsundoku_shelf.tsundoku;end
+Older servers additionally send `intent://bar?light=RRGGBB&dark=RRGGBB` links. The app ignores them when its
+script works; the legacy app applies them.
 
-`light` is the bar colour while the phone is in light mode, `dark` while it is dark (equal for a fixed Tsundoku
-mode, different for "system"); hex without `#`, 6 digits. `ThemeSyncActivity` stores the colours and, if they
-changed, restarts the TWA on `url` (accepted only on the configured server, else the start page) so Chrome
-applies them. Until a server reports colours, the manifest defaults (Paper, following the phone) are used.
-Colours are cleared when you change server. Any app can send this intent; the effect is limited to bar colours.
+## Passkeys
+
+With a current WebView, passkeys work in the app as in a browser. Android allows this only if the server vouches
+for the app, see [Digital Asset Links](#digital-asset-links-passkeys); it needs a Tsundoku server with this
+support.
 
 ## In-app actions
 
@@ -87,17 +103,25 @@ Tsundoku's settings (Android app) offer "Change server" and "Check for updates" 
     intent://app/server#Intent;scheme=tsundoku;package=io.github.tsundoku_shelf.tsundoku;end
     intent://app/update#Intent;scheme=tsundoku;package=io.github.tsundoku_shelf.tsundoku;end
 
-`AppActionActivity` opens the setup screen or the update screen (on Google Play: the store page). Because the browser
-closes its TWA tab on such an intent, closing or cancelling these screens relaunches the app; unknown paths just
-relaunch it. Any app can send these intents; they only open the app's own screens.
+The app handles these itself (only from pages of your server) and opens the setup screen or the update screen (on
+Google Play: the store page).
 
 The Tsundoku website's "Open in app" button uses
 
     intent://app/connect?server=<url-encoded origin>#Intent;scheme=tsundoku;package=io.github.tsundoku_shelf.tsundoku;end
 
-which opens the setup screen with that server address prefilled (e.g. `https%3A%2F%2Fbooks.example.com`). It never
-switches servers by itself: the user confirms with Connect, and the usual server check runs. An address that is
-not a valid HTTPS server address is ignored; if it equals the current server, the app simply reopens.
+which reaches `AppActionActivity` and opens the setup screen with that server address prefilled (e.g.
+`https%3A%2F%2Fbooks.example.com`). It never switches servers by itself: the user confirms with Connect, and the
+usual server check runs. An address that is not a valid HTTPS server address is ignored; if it equals the current
+server, the app simply opens. Any app can send these intents; they only open the app's own screens.
+
+## Downloads
+
+Files from your server are fetched by Android's download manager (with your sign-in) and saved to the public
+Downloads folder; before Android 10 to the app's own folder (`Android/data/io.github.tsundoku_shelf.tsundoku/files/Download`).
+Files the page creates itself, such as the recovery codes, are saved by the app (up to 1 MB). The download
+manager is a system component: it does not trust certificate authorities you installed yourself, so downloads
+from such a server may fail. Downloads from other sites open in your browser.
 
 ## Updates
 
@@ -113,7 +137,7 @@ Requirements: JDK 17 or newer and the Android SDK (platform 36). Then:
 ```sh
 ./gradlew assembleGithubDebug   # app/build/outputs/apk/github/debug/app-github-debug.apk (with updater)
 ./gradlew assemblePlayDebug     # app/build/outputs/apk/play/debug/app-play-debug.apk (without updater)
-./gradlew lint
+./gradlew lintGithubDebug lintPlayDebug
 ```
 
 Version and code come from Gradle properties (defaults `0.0.0-dev` / `1`):
@@ -125,18 +149,33 @@ Version and code come from Gradle properties (defaults `0.0.0-dev` / `1`):
 CI computes `versionCode = major*10000 + minor*100 + patch` from the tag. For pre-release tags
 (`v1.2.0-rc.1`) the base version is used, so Play needs a bumped tag for the final upload.
 
-## Digital Asset Links (fullscreen without URL bar)
+## Emulator tests
 
-Chrome shows the TWA without a URL bar only if the website vouches for the app. Every Tsundoku server
-serves `/.well-known/assetlinks.json` for package `io.github.tsundoku_shelf.tsundoku`, with SHA-256
-signing certificate fingerprints from its built-in list in `internal/server/assetlinks.go` of the
-[main repository](https://github.com/tsundoku-shelf/tsundoku). Add **both**:
+CI runs both on a runner with KVM; locally you need `ANDROID_HOME` (with cmdline-tools), KVM, docker, curl,
+python3 and port 8080 free. Screenshots and logs go to the results folder.
+
+```sh
+scripts/webview-emulator-test.sh app/build/outputs/apk/github/debug/app-github-debug.apk   # API 36
+scripts/legacy-emulator-test.sh app/build/outputs/apk/legacy/debug/app-legacy-debug.apk    # API 22, x86_64 build
+```
+
+The test of the normal app checks the setup screen, the server check over TLS, the web app of a local server, and
+that the system bars have the colour of the page in light and dark mode. Shared functions are in
+`scripts/emulator-lib.sh`.
+
+## Digital Asset Links (passkeys)
+
+Every Tsundoku server serves `/.well-known/assetlinks.json` for package `io.github.tsundoku_shelf.tsundoku`, with
+SHA-256 signing certificate fingerprints from its built-in list in `internal/server/assetlinks.go` of the
+[main repository](https://github.com/tsundoku-shelf/tsundoku). For passkeys in the app, Android checks the
+relation `delegate_permission/common.get_login_creds` there (`handle_all_urls` is for app versions 1.x, which ran
+in the browser). The list needs **both**:
 
 1. the fingerprint of the upload key (used for the APKs attached to GitHub releases), and
 2. the fingerprint of the Google Play app signing key (Play Console, App integrity), once the app is on Play.
 
-The app declares no `asset_statements` in the manifest because the site varies per instance. If
-verification fails the app still works, just with a URL bar.
+The app declares no `asset_statements` in the manifest because the site varies per instance. Without a matching
+entry everything but passkeys works.
 
 The package name `io.github.tsundoku_shelf.tsundoku` is permanent: it is baked into every server's
 assetlinks response and into the Play listing.
