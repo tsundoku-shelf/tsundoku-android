@@ -44,7 +44,10 @@ screenshot 02-not-tsundoku
 echo "== Web app"
 "$adb" shell am force-stop "$pkg"
 "$adb" shell am start -W -n "$activity" --es debugUrl http://10.0.2.2:8080/
-wait_log "TsundokuLegacy.*page stop success=true url=http://10\.0\.2\.2:8080" 180 || fail "the page did not load"
+# The web app reports its bar colours with an intent:// link while the page is still loading. The app
+# refuses that load, which the engine counts as an unsuccessful page stop, so either result is fine
+# here; that the page works is checked below.
+wait_log "TsundokuLegacy.*page stop success=(true|false) url=http://10\.0\.2\.2:8080" 180 || fail "the page did not load"
 # The first-run page of a new server mentions where to find the setup token.
 rendered=true
 wait_ui "docker logs" 120 || rendered=false
