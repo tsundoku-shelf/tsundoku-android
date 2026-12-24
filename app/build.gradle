@@ -126,10 +126,6 @@ android {
         disable 'GradleDependency', 'NewerVersionAvailable', 'AndroidGradlePluginVersion'
         // Reported for media notification code inside GeckoView; the app posts no notifications.
         disable 'NotificationPermission'
-        // Checks of AppCompat, which arrives only as a dependency of the Play services libraries;
-        // the app does not use it, and this AGP version reports their detector as broken.
-        disable 'UseCompatLoadingForColorStateLists', 'UseCompatLoadingForDrawables',
-                'UseCompatTextViewDrawableApis'
     }
 }
 
@@ -146,11 +142,10 @@ androidComponents {
 
 dependencies {
     // Web view features newer than the platform API: message listener, document start script and
-    // passkeys. The credentials libraries are what Google's passkey guide for WebView asks for.
+    // passkeys. Google's passkey guide for WebView also lists the androidx.credentials libraries, but
+    // the web view does the passkey ceremony itself; nothing here or in androidx.webkit uses them.
     ['github', 'play'].each { flavor ->
         add("${flavor}Implementation", 'androidx.webkit:webkit:1.18.0')
-        add("${flavor}Implementation", 'androidx.credentials:credentials:1.6.0')
-        add("${flavor}Implementation", 'androidx.credentials:credentials-play-services-auth:1.6.0')
     }
 
     legacyImplementation "org.mozilla.geckoview:geckoview-${legacyAbi}:${geckoViewVersion}"

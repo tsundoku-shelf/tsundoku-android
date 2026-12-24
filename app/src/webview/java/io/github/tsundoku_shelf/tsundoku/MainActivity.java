@@ -7,6 +7,7 @@ import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ShortcutManager;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Color;
@@ -146,6 +147,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
+            // App 1.x (a Trusted Web Activity) left a "Site settings" shortcut that opens nothing now.
+            getSystemService(ShortcutManager.class).removeAllDynamicShortcuts();
+        }
         debugUrl = debugUrl(getIntent());
         base = debugUrl != null ? debugUrl : ServerStore.getBaseUrl(this);
         if (base == null) {
