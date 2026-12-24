@@ -149,5 +149,5 @@ dependencies {
     }
 
     legacyImplementation "org.mozilla.geckoview:geckoview-${legacyAbi}:${geckoViewVersion}"
-    legacyImplementation 'androidx.annotation:annotation:1.9.1'
+    legacyImplementation 'androidx.annotation:annotation:1.11.0'
 }
