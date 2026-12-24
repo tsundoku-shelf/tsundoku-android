@@ -16,7 +16,7 @@
     try {
       if (window.TsundokuApp) window.TsundokuApp.postMessage(JSON.stringify(message));
     } catch (e) {
-      // the app is not listening
+      console.warn('Tsundoku app: message not sent', e);
     }
   }
 
@@ -33,25 +33,17 @@
   function toHex(value) {
     if (!value) return null;
     if (!context) {
-      var canvas = document.createElement('canvas');
-      canvas.width = canvas.height = 1;
-      context = canvas.getContext('2d', { willReadFrequently: true });
+      context = document.createElement('canvas').getContext('2d');
       if (!context) return null;
     }
-    // An invalid value leaves fillStyle unchanged, so it would differ between these two.
+    // An invalid value leaves fillStyle unchanged, so it would differ between these two. Opaque
+    // colours read back as #rrggbb.
     context.fillStyle = '#000000';
     context.fillStyle = value;
     var first = context.fillStyle;
     context.fillStyle = '#ffffff';
     context.fillStyle = value;
-    if (context.fillStyle !== first) return null;
-    context.clearRect(0, 0, 1, 1);
-    context.fillRect(0, 0, 1, 1);
-    var pixel = context.getImageData(0, 0, 1, 1).data;
-    if (pixel[3] !== 255) return null;
-    return '#' + [pixel[0], pixel[1], pixel[2]].map(function (c) {
-      return (c < 16 ? '0' : '') + c.toString(16);
-    }).join('');
+    return context.fillStyle === first && /^#[0-9a-f]{6}$/.test(first) ? first : null;
   }
 
   /** Posts the page's theme colour when it changed, or anyway with force. */
@@ -69,23 +61,39 @@
     }
   }
 
-  function watch() {
-    if (document.head) {
-      new MutationObserver(function () { report(false); }).observe(document.head, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ['content', 'media', 'name']
-      });
-    }
-    report(true);
+  // The first report waits a moment, because the page's scripts correct the colour in its HTML. Not
+  // only for DOMContentLoaded: servers before app 2.0.0 navigate to intent://bar while the page loads,
+  // which ends parsing, and then that event never comes. A colour set by a script is reported at once.
+  var FIRST_REPORT_MS = 1000;
+  var first = setTimeout(firstReport, FIRST_REPORT_MS);
+
+  function firstReport() {
+    clearTimeout(first);
+    if (lastColor === null) report(true);
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', watch);
-  } else {
-    watch();
+  function watch() {
+    new MutationObserver(function (records) {
+      var changed = records.some(function (record) { return record.type === 'attributes'; });
+      if (changed || lastColor !== null) report(false);
+    }).observe(document.head, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['content', 'media', 'name']
+    });
   }
+
+  if (document.head) {
+    watch();
+  } else {
+    new MutationObserver(function (records, observer) {
+      if (!document.head) return;
+      observer.disconnect();
+      watch();
+    }).observe(document, { childList: true, subtree: true });
+  }
+  document.addEventListener('DOMContentLoaded', firstReport);
   window.addEventListener('pageshow', function (event) {
     if (event.persisted) report(true);
   });

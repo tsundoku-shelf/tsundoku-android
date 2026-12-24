@@ -667,9 +667,13 @@ public class MainActivity extends Activity {
 
         @Override
         public void onPageFinished(WebView view, String url) {
+            if (view == webView) {
+                requestBarColor(); // The page reports by itself; this only makes sure.
+            }
             if (BuildConfig.DEBUG && view == webView) {
                 Log.i(TAG, "page stop success=" + !loadFailed + " url=" + url + " title=" + title);
                 view.evaluateJavascript("typeof window.TsundokuApp+' '+typeof window.tsundokuAppReport"
+                                + "+' '+document.readyState"
                                 + "+' '+(document.querySelector('meta[name=\"theme-color\"]')||{}).content",
                         state -> Log.i(TAG, "page script " + state));
             }
