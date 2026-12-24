@@ -18,4 +18,13 @@
     <string name="setup_error_not_tsundoku">This address does not belong to a Tsundoku server.</string>
     <string name="shortcut_change_server">Change server</string>
     <string name="shortcut_change_server_long">Change server</string>
+    <string name="load_error_title">Page not loaded</string>
+    <string name="load_error_retry">Try again</string>
+    <string name="load_error_network">The server could not be reached. Check your connection and try again.</string>
+    <string name="load_error_tls">The connection is not secure: the server\'s certificate could not be verified. Check the certificate of your server and the date and time of this device.</string>
+    <string name="load_error_crash">The page stopped working several times in a row. The device may be low on memory; close other apps and try again.</string>
+    <string name="no_app">No app can open this link.</string>
+    <string name="download_started">Downloading %1$s…</string>
+    <string name="download_done">Saved to %1$s</string>
+    <string name="download_failed">The download failed.</string>
 </resources>

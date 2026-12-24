@@ -340,7 +340,7 @@ final class Prompts implements PromptDelegate {
         if (!dir.isDirectory() && !dir.mkdirs()) {
             throw new IOException("no upload folder");
         }
-        File target = new File(dir, Downloads.sanitise(name));
+        File target = new File(dir, FileNames.sanitise(name));
         try (InputStream in = context.getContentResolver().openInputStream(source);
              OutputStream out = new FileOutputStream(target)) {
             if (in == null) {
