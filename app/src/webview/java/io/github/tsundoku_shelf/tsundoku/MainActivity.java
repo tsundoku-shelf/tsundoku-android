@@ -427,6 +427,7 @@ public class MainActivity extends Activity {
         bridge = false;
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)
                 || !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            Log.w(TAG, "no page script: not supported by this web view");
             return;
         }
         Set<String> origins = Collections.singleton(base);
@@ -435,6 +436,9 @@ public class MainActivity extends Activity {
                     (v, message, sourceOrigin, isMainFrame, reply) -> {
                         if (v == webView && isMainFrame && isOwn(sourceOrigin)) {
                             onMessage(message);
+                        } else if (BuildConfig.DEBUG) {
+                            Log.w(TAG, "message ignored, from " + sourceOrigin + " main="
+                                    + isMainFrame + " current=" + (v == webView));
                         }
                     });
             WebViewCompat.addDocumentStartJavaScript(view, asset(BRIDGE_SCRIPT), origins);
@@ -665,6 +669,9 @@ public class MainActivity extends Activity {
         public void onPageFinished(WebView view, String url) {
             if (BuildConfig.DEBUG && view == webView) {
                 Log.i(TAG, "page stop success=" + !loadFailed + " url=" + url + " title=" + title);
+                view.evaluateJavascript("typeof window.TsundokuApp+' '+typeof window.tsundokuAppReport"
+                                + "+' '+(document.querySelector('meta[name=\"theme-color\"]')||{}).content",
+                        state -> Log.i(TAG, "page script " + state));
             }
         }
 
@@ -930,6 +937,7 @@ public class MainActivity extends Activity {
         Integer color = value.startsWith("#")
                 ? ServerStore.parseHexColor(value.substring(1)) : null;
         if (color == null) {
+            Log.w(TAG, "unusable bar color " + value);
             return;
         }
         pageColor = color;
