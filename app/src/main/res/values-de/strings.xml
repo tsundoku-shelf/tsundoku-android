@@ -16,4 +16,13 @@
     <string name="setup_error_not_tsundoku">Unter dieser Adresse läuft kein Tsundoku-Server.</string>
     <string name="shortcut_change_server">Server wechseln</string>
     <string name="shortcut_change_server_long">Server wechseln</string>
+    <string name="load_error_title">Seite nicht geladen</string>
+    <string name="load_error_retry">Erneut versuchen</string>
+    <string name="load_error_network">Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="load_error_tls">Die Verbindung ist nicht sicher: Das Zertifikat des Servers konnte nicht geprüft werden. Prüfe das Zertifikat deines Servers sowie Datum und Uhrzeit dieses Geräts.</string>
+    <string name="load_error_crash">Die Seite ist mehrmals hintereinander abgestürzt. Eventuell ist der Speicher knapp; schließe andere Apps und versuche es erneut.</string>
+    <string name="no_app">Keine App kann diesen Link öffnen.</string>
+    <string name="download_started">Lade %1$s herunter…</string>
+    <string name="download_done">Gespeichert unter %1$s</string>
+    <string name="download_failed">Der Download ist fehlgeschlagen.</string>
 </resources>

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="webview_missing">Android System WebView is missing or switched off. Install or enable it (or update it in the Play Store), then try again.</string>
+</resources>

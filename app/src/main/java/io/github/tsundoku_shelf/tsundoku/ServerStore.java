@@ -15,7 +15,6 @@ final class ServerStore {
     private static final String KEY_SERVER_URL = "server_url";
     private static final String KEY_BAR_LIGHT = "bar_light";
     private static final String KEY_BAR_DARK = "bar_dark";
-    private static final String KEY_THEME_SYNC_RELAUNCH = "theme_sync_relaunch";
 
     private static final Pattern HEX = Pattern.compile("^[0-9a-fA-F]{6}$");
 
@@ -37,12 +36,6 @@ final class ServerStore {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String url = prefs.getString(KEY_SERVER_URL, null);
         return (url == null || url.isEmpty()) ? null : url;
-    }
-
-    /** Returns the URL the TWA starts on (base URL plus "/"), or null if no server is configured. */
-    static String getLaunchUrl(Context context) {
-        String base = getBaseUrl(context);
-        return base == null ? null : base + "/";
     }
 
     /**
@@ -71,19 +64,20 @@ final class ServerStore {
                 .edit().putInt(KEY_BAR_LIGHT, light).putInt(KEY_BAR_DARK, dark).apply();
     }
 
-    /** Returns the wall-clock time (ms) of the last relaunch by ThemeSyncActivity, or 0 if none. */
-    static long getLastThemeSyncRelaunch(Context context) {
-        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getLong(KEY_THEME_SYNC_RELAUNCH, 0L);
+    /** The stored bar colour for a dark ({@code night}) or light phone, or null. */
+    static Integer getBarColor(Context context, boolean night) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String key = night ? KEY_BAR_DARK : KEY_BAR_LIGHT;
+        return prefs.contains(key) ? prefs.getInt(key, 0) : null;
     }
 
-    /** Remembers that ThemeSyncActivity relaunched the app at {@code timeMillis}. */
-    static void setLastThemeSyncRelaunch(Context context, long timeMillis) {
+    /** Stores the bar colour (opaque ARGB int) for a dark ({@code night}) or light phone. */
+    static void setBarColor(Context context, boolean night, int color) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .edit().putLong(KEY_THEME_SYNC_RELAUNCH, timeMillis).apply();
+                .edit().putInt(night ? KEY_BAR_DARK : KEY_BAR_LIGHT, color).apply();
     }
 
-    /** Forgets the stored bar colours (back to the manifest defaults). */
+    /** Forgets the stored bar colours (back to the app's background). */
     static void clearBarColors(Context context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .edit().remove(KEY_BAR_LIGHT).remove(KEY_BAR_DARK).apply();
@@ -120,7 +114,7 @@ final class ServerStore {
     /**
      * Turns what the user typed into a base URL of the form {@code https://host[:port]}: trims,
      * adds https:// when no scheme is given, drops path, query and fragment. Plain http is
-     * rejected because Trusted Web Activities (and the app's network policy) require HTTPS.
+     * rejected: the app's network policy requires HTTPS.
      */
     static String normalise(String input) throws InvalidUrlException {
         String s = input == null ? "" : input.trim();

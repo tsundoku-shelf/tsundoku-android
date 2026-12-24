@@ -1,17 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="legacy_error_title">Seite nicht geladen</string>
-    <string name="legacy_error_network">Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.</string>
-    <string name="legacy_error_tls">Die Verbindung ist nicht sicher: Das Zertifikat des Servers konnte nicht geprüft werden. Prüfe das Zertifikat deines Servers sowie Datum und Uhrzeit dieses Geräts.</string>
-    <string name="legacy_error_crash">Die Seite ist mehrmals hintereinander abgestürzt. Eventuell ist der Speicher knapp; schließe andere Apps und versuche es erneut.</string>
-    <string name="legacy_no_app">Keine App kann diesen Link öffnen.</string>
     <string name="legacy_leave_title">Seite verlassen?</string>
     <string name="legacy_leave_message">Deine Änderungen werden möglicherweise nicht gespeichert.</string>
     <string name="legacy_leave">Verlassen</string>
     <string name="legacy_stay">Bleiben</string>
-    <string name="legacy_download_started">Lade %1$s herunter…</string>
-    <string name="legacy_download_done">Gespeichert unter %1$s</string>
-    <string name="legacy_download_failed">Der Download ist fehlgeschlagen.</string>
     <!-- Replaces the text of src/main: old Android versions have no app shortcuts. -->
     <string name="setup_note">Der Server muss über HTTPS erreichbar sein. Die Adresse kannst du später in den Einstellungen von Tsundoku (Android-App) ändern.</string>
 </resources>

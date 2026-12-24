@@ -27,7 +27,7 @@ import java.util.Collections;
 
 /** Asks for the address of the user's Tsundoku server, checks it, and opens it. */
 public class SetupActivity extends Activity {
-    /** Set when the web app asked for this screen (AppActionActivity; legacy: MainActivity). */
+    /** Set when the web app asked for this screen (MainActivity; from a browser: AppActionActivity). */
     static final String EXTRA_FROM_APP = "io.github.tsundoku_shelf.tsundoku.FROM_APP";
 
     /** Normalised server address (from the website's "Open in app") to prefill; user must confirm. */
@@ -219,7 +219,7 @@ public class SetupActivity extends Activity {
         }
         ServerStore.setBaseUrl(this, base);
         Intent launch = new Intent(this, MainActivity.class);
-        launch.setData(Uri.parse(base + "/")); // makes a running TWA navigate to the new server
+        launch.setData(Uri.parse(base + "/")); // makes a running app switch to the new server
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         startActivity(launch);
         finish();

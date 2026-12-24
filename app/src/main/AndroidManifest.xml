@@ -3,10 +3,10 @@
 
     <!--
         Shared by all flavors: the setup screen. The launcher activity and everything else is added
-        by src/twa (github, play) or src/legacy; the updater by src/updater (github, legacy).
+        by src/webview (github, play) or src/legacy; the updater by src/updater (github, legacy).
     -->
 
-    <!-- Used to check the server address on the setup screen (legacy: also by the browser engine). -->
+    <!-- Used to check the server address on the setup screen and to show the web app. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
@@ -19,7 +19,7 @@
 
         <!--
             Own task affinity: the "Change server" shortcut starts this with CLEAR_TASK, which must
-            not wipe a running TWA that lives in the app's default task.
+            not wipe the web app's screen in the app's default task.
         -->
         <activity
             android:name=".SetupActivity"

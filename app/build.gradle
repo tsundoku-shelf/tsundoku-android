@@ -7,10 +7,6 @@ plugins {
 def appVersionName = (findProperty('versionName') ?: '0.0.0-dev').toString()
 def appVersionCode = Integer.parseInt((findProperty('versionCode') ?: '1').toString())
 
-// Bar colour test modes (MainActivity reads barmode/light/dark intent extras). Only enabled for PR
-// test builds: -PbarExperiments=true.
-def barExperiments = (findProperty('barExperiments') ?: 'false').toString().toBoolean()
-
 // ABI of the legacy flavor (bundled browser engine): armeabi-v7a for old tablets, -PlegacyAbi=x86_64
 // for emulator tests.
 def legacyAbi = (findProperty('legacyAbi') ?: 'armeabi-v7a').toString()
@@ -34,13 +30,12 @@ android {
         targetSdk 36
         versionCode appVersionCode
         versionName appVersionName
-        buildConfigField 'boolean', 'BAR_EXPERIMENTS', barExperiments.toString()
         manifestPlaceholders = [appLabel: '@string/app_name']
     }
 
     // "github" is the APK on GitHub Releases with the built-in updater; "play" is the Google Play
     // bundle without it (Play does not allow REQUEST_INSTALL_PACKAGES for this). Both show the
-    // server in a Trusted Web Activity (src/twa). "legacy" is the GitHub APK for old devices
+    // server in Android System WebView (src/webview). "legacy" is the GitHub APK for old devices
     // (Android 5+) with a bundled browser engine instead.
     flavorDimensions 'distribution'
     productFlavors {
@@ -70,15 +65,25 @@ android {
     // Code shared by two flavors. Their manifests are added in androidComponents below.
     sourceSets {
         github {
-            java.srcDirs += ['src/twa/java', 'src/updater/java']
-            res.srcDirs += 'src/updater/res'
+            java.srcDirs += ['src/webview/java', 'src/updater/java']
+            res.srcDirs += ['src/webview/res', 'src/updater/res']
+            assets.srcDirs += 'src/webview/assets'
         }
         play {
-            java.srcDirs += 'src/twa/java'
+            java.srcDirs += 'src/webview/java'
+            res.srcDirs += 'src/webview/res'
+            assets.srcDirs += 'src/webview/assets'
         }
         legacy {
             java.srcDirs += 'src/updater/java'
             res.srcDirs += 'src/updater/res'
+        }
+        // Replaces the network security config of src/webview: plain HTTP for the emulator test.
+        githubDebug {
+            res.srcDirs += 'src/webviewDebug/res'
+        }
+        playDebug {
+            res.srcDirs += 'src/webviewDebug/res'
         }
     }
 
@@ -127,7 +132,7 @@ android {
 androidComponents {
     onVariants(selector().all()) { variant ->
         if (variant.flavorName in ['github', 'play']) {
-            variant.sources.manifests.addStaticManifestFile('src/twa/AndroidManifest.xml')
+            variant.sources.manifests.addStaticManifestFile('src/webview/AndroidManifest.xml')
         }
         if (variant.flavorName in ['github', 'legacy']) {
             variant.sources.manifests.addStaticManifestFile('src/updater/AndroidManifest.xml')
@@ -136,9 +141,12 @@ androidComponents {
 }
 
 dependencies {
-    // Trusted Web Activity launcher (pulls in androidx.browser and androidx.activity).
-    githubImplementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
-    playImplementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+    // Web view features newer than the platform API: message listener, document start script and
+    // passkeys. Google's passkey guide for WebView also lists the androidx.credentials libraries, but
+    // the web view does the passkey ceremony itself; nothing here or in androidx.webkit uses them.
+    ['github', 'play'].each { flavor ->
+        add("${flavor}Implementation", 'androidx.webkit:webkit:1.18.0')
+    }
 
     legacyImplementation "org.mozilla.geckoview:geckoview-${legacyAbi}:${geckoViewVersion}"
     legacyImplementation 'androidx.annotation:annotation:1.9.1'

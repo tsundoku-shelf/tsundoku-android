@@ -15,7 +15,7 @@ import java.util.Map;
 /**
  * A blocking GET request. This variant (legacy) goes through the browser engine, which brings its
  * own root certificates: Android 5 does not trust Let's Encrypt's ISRG Root X1, so
- * HttpURLConnection fails against many servers there. Same API as the class in src/twa. Call from a
+ * HttpURLConnection fails against many servers there. Same API as the class in src/webview. Call from a
  * background thread.
  */
 final class Http implements Closeable {

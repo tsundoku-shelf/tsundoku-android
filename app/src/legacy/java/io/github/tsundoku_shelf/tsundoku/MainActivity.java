@@ -1,11 +1,9 @@
 package io.github.tsundoku_shelf.tsundoku;
 
 import android.app.Activity;
-import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
-import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -15,11 +13,7 @@ import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.Window;
-import android.view.WindowInsets;
-import android.view.WindowInsetsController;
 import android.widget.TextView;
-import android.widget.Toast;
 import android.window.OnBackInvokedDispatcher;
 
 import androidx.annotation.NonNull;
@@ -41,8 +35,7 @@ import java.util.Locale;
 /**
  * Legacy launcher activity: shows the configured Tsundoku server in the bundled browser engine
  * (GeckoView), with one session. Without a server it opens the setup screen. The web app's
- * {@code intent://} links (bar colours, change server, check for updates), which the TWA variant
- * receives in ThemeSyncActivity and AppActionActivity, are intercepted here.
+ * {@code intent://} links (bar colours, change server, check for updates) are intercepted here.
  *
  * Debug builds only: the string extra {@link #EXTRA_DEBUG_URL} loads a plain HTTP server on the
  * emulator's host instead of the stored one (for the CI emulator test).
@@ -114,7 +107,7 @@ public class MainActivity extends Activity {
         geckoView = findViewById(R.id.legacy_gecko);
         geckoView.coverUntilFirstPaint(Compat.color(this, R.color.tsundoku_bg));
         prompts = new Prompts(this);
-        applyInsets();
+        SystemBars.applyInsets(root);
         applySystemBars();
         // Predictive back (default with targetSdk 36) does not send the back key any more.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -323,7 +316,7 @@ public class MainActivity extends Activity {
             crashes.clear();
             sessionState = null;
             failedUrl = base + "/";
-            showError(R.string.legacy_error_crash);
+            showError(R.string.load_error_crash);
         } else if (started) {
             openSession();
             restorePage();
@@ -373,9 +366,8 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * {@code intent://bar?...}, {@code intent://app/server} and {@code intent://app/update} (with
-     * scheme=tsundoku), or the same as tsundoku:// URLs. Only from pages of the server, and never
-     * handed to another app.
+     * A link of the web app to the app (see {@link AppLinks}). Only from pages of the server, and
+     * never handed to another app.
      */
     private void handleAppLink(Uri uri, String triggerUri) {
         if (!isOwn(triggerUri) || !uri.isHierarchical()) {
@@ -384,27 +376,16 @@ public class MainActivity extends Activity {
             }
             return;
         }
-        if ("intent".equalsIgnoreCase(uri.getScheme())) {
-            String fragment = uri.getEncodedFragment();
-            if (fragment == null || !fragment.startsWith("Intent;")
-                    || !fragment.contains(";scheme=tsundoku;")) {
-                return;
-            }
+        AppLinks.Link link = AppLinks.parse(uri);
+        if (link == null) {
+            return;
         }
-        String path = uri.getPath();
-        if (path != null && path.length() > 1 && path.endsWith("/")) {
-            path = path.substring(0, path.length() - 1);
-        }
-        if ("bar".equals(uri.getHost())) {
-            Integer light = ServerStore.parseHexColor(uri.getQueryParameter("light"));
-            Integer dark = ServerStore.parseHexColor(uri.getQueryParameter("dark"));
-            if (light != null && dark != null) {
-                ServerStore.setBarColors(this, light, dark);
-                applySystemBars();
-            }
-        } else if ("app".equals(uri.getHost()) && "/server".equals(path)) {
+        if (link.action == AppLinks.Action.BAR) {
+            ServerStore.setBarColors(this, link.light, link.dark);
+            applySystemBars();
+        } else if (link.action == AppLinks.Action.SERVER) {
             openSetup();
-        } else if ("app".equals(uri.getHost()) && "/update".equals(path)) {
+        } else if (link.action == AppLinks.Action.UPDATE) {
             Updater.openUpdateScreen(this, true);
         }
     }
@@ -413,21 +394,6 @@ public class MainActivity extends Activity {
         startActivity(new Intent(this, SetupActivity.class)
                 .putExtra(SetupActivity.EXTRA_FROM_APP, true)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
-    }
-
-    /** New windows and mail links leave the app (https and mailto only). */
-    private void openExternal(String url) {
-        Uri uri = Uri.parse(url);
-        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
-        if (!scheme.equals("https") && !scheme.equals("mailto")) {
-            return;
-        }
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, uri.normalizeScheme())
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        } catch (ActivityNotFoundException | SecurityException e) {
-            Toast.makeText(this, R.string.legacy_no_app, Toast.LENGTH_LONG).show();
-        }
     }
 
     private final class Navigation implements GeckoSession.NavigationDelegate {
@@ -441,7 +407,7 @@ public class MainActivity extends Activity {
             if (scheme.equals("intent") || scheme.equals("tsundoku")) {
                 handleAppLink(uri, request.triggerUri);
             } else if (request.target == TARGET_WINDOW_NEW || scheme.equals("mailto")) {
-                openExternal(request.uri);
+                ExternalLinks.open(MainActivity.this, request.uri);
             } else {
                 // Any https origin in this window (OpenID Connect sign-in leaves the server and
                 // comes back); no plain http, file:, content:, javascript: and the like.
@@ -455,7 +421,7 @@ public class MainActivity extends Activity {
         @Override
         public GeckoResult<GeckoSession> onNewSession(@NonNull GeckoSession s,
                 @NonNull String uri) {
-            openExternal(uri);
+            ExternalLinks.open(MainActivity.this, uri);
             return null;
         }
 
@@ -476,7 +442,7 @@ public class MainActivity extends Activity {
                 }
                 failedUrl = uri;
                 showError(error.category == WebRequestError.ERROR_CATEGORY_SECURITY
-                        ? R.string.legacy_error_tls : R.string.legacy_error_network);
+                        ? R.string.load_error_tls : R.string.load_error_network);
             }
             return null;
         }
@@ -605,72 +571,11 @@ public class MainActivity extends Activity {
 
     // --- system bars ---------------------------------------------------------------------------
 
-    /** targetSdk 36 draws edge-to-edge on new Android versions: keep the page clear of the bars. */
-    @SuppressWarnings("deprecation")
-    private void applyInsets() {
-        root.setOnApplyWindowInsetsListener((v, insets) -> {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                android.graphics.Insets i = insets.getInsets(WindowInsets.Type.systemBars()
-                        | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-                v.setPadding(i.left, i.top, i.right, i.bottom);
-            } else {
-                v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
-                        insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
-            }
-            return insets;
-        });
-        root.requestApplyInsets();
-    }
-
-    /**
-     * Colours status and navigation bar as reported by the web app (else the app's background), and
-     * hides them while the page is fullscreen. Android before 6 (status bar) and 8 (navigation bar)
-     * only has white icons, so light colours become black there.
-     */
-    @SuppressWarnings("deprecation")
+    /** The bar colours reported by the web app, else the app's background. */
     private void applySystemBars() {
-        boolean night = (getResources().getConfiguration().uiMode
-                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         int[] stored = debugUrl == null ? ServerStore.getBarColors(this) : null;
-        int color = stored != null ? stored[night ? 1 : 0] : Compat.color(this, R.color.tsundoku_bg);
-        boolean light = Color.red(color) * 299 + Color.green(color) * 587
-                + Color.blue(color) * 114 > 128_000;
-        boolean darkStatusIcons = light && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M;
-        boolean darkNavigationIcons = light && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O;
-
-        root.setBackgroundColor(color);
-        Window window = getWindow();
-        window.setStatusBarColor(!light || darkStatusIcons ? color : Color.BLACK);
-        window.setNavigationBarColor(!light || darkNavigationIcons ? color : Color.BLACK);
-        View decor = window.getDecorView();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            WindowInsetsController controller = window.getInsetsController();
-            if (controller == null) {
-                return;
-            }
-            int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-            controller.setSystemBarsAppearance(light ? mask : 0, mask);
-            if (fullScreen) {
-                controller.setSystemBarsBehavior(
-                        WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-                controller.hide(WindowInsets.Type.systemBars());
-            } else {
-                controller.show(WindowInsets.Type.systemBars());
-            }
-            return;
-        }
-        int flags = 0;
-        if (darkStatusIcons) {
-            flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-        }
-        if (darkNavigationIcons) {
-            flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-        }
-        if (fullScreen) {
-            flags |= View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
-        }
-        decor.setSystemUiVisibility(flags);
+        int color = stored != null ? stored[SystemBars.isNight(this) ? 1 : 0]
+                : Compat.color(this, R.color.tsundoku_bg);
+        SystemBars.apply(this, root, color, fullScreen);
     }
 }

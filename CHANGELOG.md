@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.0
+
+- Tsundoku is now a real app with its own web view (Android System WebView). No browser is needed any more.
+- The status and navigation bar follow the theme and light/dark mode at once; the app no longer reopens the page for it.
+- Please note: you need to sign in again once, and books saved for offline reading must be saved again (both were stored in the browser).
+- Passkeys need a Tsundoku server with support for them.
+- Downloads go to the phone's Downloads folder (before Android 10: the app's own folder).
+- The "Tsundoku Legacy" app is unchanged.
+
 ## 1.1.0
 
 - New "Tsundoku Legacy" app for old devices with Android 5 or newer (for example the Fire HD 10 from 2017): the same app with its own browser engine (GeckoView 144, no further engine security updates; use it only for your own server). Releases carry it as `tsundoku_X.Y.Z_legacy_android.apk` and `tsundoku_legacy_android.apk`.

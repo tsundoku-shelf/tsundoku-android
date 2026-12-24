@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="webview_missing">Android System WebView fehlt oder ist deaktiviert. Installiere oder aktiviere es (oder aktualisiere es im Play Store) und versuche es erneut.</string>
+</resources>
