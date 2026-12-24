@@ -19,8 +19,8 @@ final class Updater {
     }
 
     /**
-     * Opens the app's Play Store page. With {@code fromApp} (requested by the web app, whose tab
-     * the browser closed) the app is relaunched first so the user returns to it from the store.
+     * Opens the app's Play Store page. With {@code fromApp} the app is relaunched first so the user
+     * returns to it from the store.
      */
     static void openUpdateScreen(Activity activity, boolean fromApp) {
         if (fromApp) {

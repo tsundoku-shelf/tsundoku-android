@@ -414,7 +414,7 @@ public class UpdateActivity extends Activity implements InstallReceiver.Listener
 
     /**
      * Closes this screen. When it replaced the launch ({@code openApp}) or was requested by the
-     * web app (whose tab is gone), it continues into the app.
+     * web app or a website (which replaced the app's screens), it continues into the app.
      */
     private void leave(boolean openApp) {
         if ((openApp && fromLaunch) || fromApp) {

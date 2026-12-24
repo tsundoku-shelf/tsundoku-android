@@ -27,10 +27,6 @@
     <color name="tsundoku_spine_7">#8E6A2E</color>
     <color name="tsundoku_spine_8">#2B2A27</color>
 
-    <!-- System bar colors for the TWA (fixed per scheme, independent of the night qualifier). -->
-    <color name="twa_bar_light">#F7F5F0</color>
-    <color name="twa_bar_dark">#1A1916</color>
-
     <!-- Launcher icon background. -->
     <color name="ic_launcher_background">#1B1A22</color>
 </resources>

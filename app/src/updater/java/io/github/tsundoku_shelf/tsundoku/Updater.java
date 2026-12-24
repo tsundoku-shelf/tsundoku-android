@@ -101,8 +101,8 @@ final class Updater {
     }
 
     /**
-     * Opens the update screen in "check now" mode. With {@code fromApp} (requested by the web app,
-     * whose tab the browser closed) closing the screen relaunches the app.
+     * Opens the update screen in "check now" mode. With {@code fromApp} it replaces the app's
+     * screens, and closing it relaunches the app; else it opens on top of them.
      */
     static void openUpdateScreen(Activity activity, boolean fromApp) {
         Intent intent = new Intent(activity, UpdateActivity.class)

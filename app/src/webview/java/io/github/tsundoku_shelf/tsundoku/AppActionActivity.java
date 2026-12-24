@@ -6,18 +6,15 @@ import android.net.Uri;
 import android.os.Bundle;
 
 /**
- * Entry for actions requested by the Tsundoku web app (its settings, "Android app"). The page
- * navigates to {@code intent://app/server#Intent;scheme=tsundoku;package=io.github.tsundoku_shelf.
- * tsundoku;end} (change server) or {@code intent://app/update#Intent;...} (check for updates).
+ * Entry for links to the app from outside, that is from a website in a browser. The Tsundoku website
+ * offers this app with {@code intent://app/connect?server=<url-encoded origin>#Intent;
+ * scheme=tsundoku;package=io.github.tsundoku_shelf.tsundoku;end}: the setup screen opens with that
+ * address prefilled. It only prefills; nothing is switched until the user presses Connect (the usual
+ * server check still runs). A server parameter that does not pass {@link ServerStore#normalise} is
+ * ignored. {@code intent://app/server} (change server) and {@code intent://app/update} (check for
+ * updates) work the same way; inside the app, MainActivity handles these two itself.
  *
- * The Tsundoku website offers this app with {@code intent://app/connect?server=<url-encoded origin>
- * #Intent;scheme=tsundoku;package=...;end}: the setup screen opens with that address prefilled.
- * It only prefills; nothing is switched until the user presses Connect (the usual server check
- * still runs). A server parameter that does not pass {@link ServerStore#normalise} is ignored.
- *
- * The browser closes its TWA tab as soon as the page fires an intent to this package, so every
- * action must end by bringing the user back into the app: the opened screen relaunches
- * MainActivity when it is closed, and unknown paths relaunch it right away. No UI of its own.
+ * Unknown paths just open the app. No UI of its own.
  *
  * Security: this activity is exported and any app or website can fire the intent. It only opens
  * our own screens (setup, update) or the app itself; it reads nothing else from the intent (besides the
@@ -30,10 +27,7 @@ public class AppActionActivity extends Activity {
         super.onCreate(savedInstanceState);
         Intent intent = getIntent();
         Uri data = intent == null ? null : intent.getData();
-        String path = data == null ? null : data.getPath();
-        if (path != null && path.length() > 1 && path.endsWith("/")) {
-            path = path.substring(0, path.length() - 1);
-        }
+        String path = data == null ? null : AppLinks.path(data);
         if ("/server".equals(path)) {
             startActivity(new Intent(this, SetupActivity.class)
                     .putExtra(SetupActivity.EXTRA_FROM_APP, true)
