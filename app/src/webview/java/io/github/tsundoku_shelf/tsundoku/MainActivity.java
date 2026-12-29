@@ -72,15 +72,18 @@ import java.util.Set;
  * Without a server it opens the setup screen. The status and navigation bar follow the page's
  * {@code theme-color}, reported by the script {@code assets/app-bridge.js}; the web app's
  * {@code intent://} links (change server, check for updates, and the bar colours of older servers)
- * are intercepted here.
+ * are intercepted here. While the page asks for it (the reader), the screen is kept on.
  *
  * Debug builds only: the string extra {@link #EXTRA_DEBUG_URL} loads a plain HTTP server on the
- * emulator's host instead of the stored one (for the CI emulator test).
+ * emulator's host (or localhost, see {@code adb reverse}) instead of the stored one (for the CI
+ * emulator test).
  */
 public class MainActivity extends Activity {
     private static final String TAG = "TsundokuWebView";
     static final String EXTRA_DEBUG_URL = "debugUrl";
     private static final String DEBUG_HOST = "10.0.2.2";
+    /** A secure context for the page without TLS. */
+    private static final String DEBUG_LOCALHOST = "localhost";
     /** Name of the object through which the page's script talks to the app. */
     private static final String BRIDGE_NAME = "TsundokuApp";
     private static final String BRIDGE_SCRIPT = "app-bridge.js";
@@ -466,6 +469,7 @@ public class MainActivity extends Activity {
         closePopup();
         wantedBlobs.clear();
         bridge = false;
+        keepScreenOn(false);
         if (webView == null) {
             return;
         }
@@ -540,7 +544,9 @@ public class MainActivity extends Activity {
             return null;
         }
         Uri uri = Uri.parse(url);
-        if (!"http".equals(uri.getScheme()) || !DEBUG_HOST.equals(uri.getHost())) {
+        String host = uri.getHost();
+        if (!"http".equals(uri.getScheme())
+                || !(DEBUG_HOST.equals(host) || DEBUG_LOCALHOST.equals(host))) {
             return null;
         }
         return "http://" + uri.getEncodedAuthority();
@@ -652,6 +658,8 @@ public class MainActivity extends Activity {
             }
             loadingUrl = url;
             loadFailed = false;
+            // A new document (not called for pushState): the page that asked is gone.
+            keepScreenOn(false);
             if (isOwn(url)) {
                 lastUrl = url;
             }
@@ -931,6 +939,8 @@ public class MainActivity extends Activity {
                 onBarColor(json.optString("color"));
             } else if (type.equals("blob")) {
                 onBlob(json);
+            } else if (type.equals("awake")) {
+                onAwake(json.opt("on"));
             }
         } catch (JSONException ignored) {
             // Not a message of the app's script.
@@ -952,6 +962,26 @@ public class MainActivity extends Activity {
         applySystemBars();
         if (BuildConfig.DEBUG) {
             Log.i(TAG, "bar color=" + value);
+        }
+    }
+
+    /** The reader wants the screen to stay on, or no longer does. */
+    private void onAwake(Object on) {
+        if (!(on instanceof Boolean)) {
+            return;
+        }
+        keepScreenOn((Boolean) on);
+        if (BuildConfig.DEBUG) {
+            Log.i(TAG, "awake=" + on);
+        }
+    }
+
+    /** A window flag, so it also holds in the reader's fullscreen view and needs no permission. */
+    private void keepScreenOn(boolean on) {
+        if (on) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        } else {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }
     }
 
@@ -989,6 +1019,7 @@ public class MainActivity extends Activity {
 
     private void showError(int messageRes) {
         hideError();
+        keepScreenOn(false);
         // Inflated on demand, so that it follows the current light or dark mode.
         errorView = LayoutInflater.from(this).inflate(R.layout.view_load_error, content, false);
         ((TextView) errorView.findViewById(R.id.load_error_message)).setText(messageRes);

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Debug builds of github and play: like src/webview, plus plain HTTP to the emulator's host for the
-     debugUrl test server. -->
+<!-- Debug builds of github and play: like src/webview, plus plain HTTP to the emulator's host (and
+     localhost, for adb reverse) for the debugUrl test server. -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false">
         <trust-anchors>
@@ -10,5 +10,6 @@
     </base-config>
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="false">10.0.2.2</domain>
+        <domain includeSubdomains="false">localhost</domain>
     </domain-config>
 </network-security-config>

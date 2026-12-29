@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The screen stays on while you read (needs a Tsundoku server with this support).
+
 ## 2.0.0
 
 - Tsundoku is now a real app with its own web view (Android System WebView). No browser is needed any more.

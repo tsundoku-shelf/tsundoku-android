@@ -44,8 +44,13 @@ trusted too, for private servers.
   know this yet, its page script also marks the session as the Android app.
 - Pinch zoom, the file picker, the reader's fullscreen mode and offline reading work as in the browser. Camera,
   microphone and location requests are refused.
+- While a book is open in the reader, the screen does not dim or turn off (needs a Tsundoku server with this
+  support). The page sends `{"type":"awake","on":true|false}` to `window.TsundokuApp`; the app sets Android's
+  keep-screen-on window flag and drops it when another page loads. The web app ends it after 15 minutes without
+  input.
 - Debug builds allow remote debugging and accept `--es debugUrl http://10.0.2.2:<port>/` when started with
-  `adb shell am start` (a server on the emulator's host).
+  `adb shell am start` (a server on the emulator's host), or `http://localhost:<port>/` together with
+  `adb reverse`.
 
 ## Legacy app
 
@@ -152,7 +157,8 @@ CI computes `versionCode = major*10000 + minor*100 + patch` from the tag. For pr
 ## Emulator tests
 
 CI runs both on a runner with KVM; locally you need `ANDROID_HOME` (with cmdline-tools), KVM, docker, curl,
-python3 and port 8080 free. Screenshots and logs go to the results folder.
+python3 and port 8080 free, for the first one also Node 22 or newer. Screenshots and logs go to the results
+folder.
 
 ```sh
 scripts/webview-emulator-test.sh app/build/outputs/apk/github/debug/app-github-debug.apk   # API 36
@@ -160,7 +166,10 @@ scripts/legacy-emulator-test.sh app/build/outputs/apk/legacy/debug/app-legacy-de
 ```
 
 The test of the normal app checks the setup screen, the server check over TLS, the web app of a local server, and
-that the system bars have the colour of the page in light and dark mode. Shared functions are in
+that the system bars have the colour of the page in light and dark mode. It also checks that the screen is kept
+on when the page asks for it and no longer after it takes that back or reloads; it drives the page through the
+debug build's DevTools socket with `scripts/devtools-eval.mjs`. Finally it reports,
+without ever failing, whether the Screen Wake Lock API works in the system's WebView. Shared functions are in
 `scripts/emulator-lib.sh`.
 
 ## Digital Asset Links (passkeys)

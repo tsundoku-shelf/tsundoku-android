@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Smoke test of the github flavor on an Android 16 (API 36) x86_64 emulator. Used by CI:
 #   scripts/webview-emulator-test.sh <github debug APK> [results directory]
-# Needs ANDROID_HOME (with cmdline-tools), KVM, docker, curl, python3 and port 8080 free.
+# Needs ANDROID_HOME (with cmdline-tools), KVM, docker, curl, python3, Node 22+ and port 8080 free.
 # Checks: the app starts on the setup screen; the server check works over TLS; the web app of a local
 # Tsundoku server renders in the system's web view (debug builds only: plain HTTP to the emulator's
 # host); the status and navigation bar have the colour the page reported, also after the phone
-# switched to dark mode and back.
+# switched to dark mode and back; the screen is kept on while the page asks for it. Reports (without
+# failing) whether the Screen Wake Lock API works in the web view.
 set -euo pipefail
 
 apk="$1"
@@ -119,6 +120,85 @@ wait_bars() {
     return 1
 }
 
+# devtools_eval <JavaScript>: its value in the app's page, through the debug build's DevTools socket.
+devtools_eval() {
+    local pid ws="" _
+    pid=$("$adb" shell pidof "$pkg" | tr -d '\r' | cut -d ' ' -f 1)
+    "$adb" forward tcp:9222 "localabstract:webview_devtools_remote_$pid" >/dev/null || return 1
+    for _ in 1 2 3 4 5; do
+        if curl --silent --fail --max-time 10 http://127.0.0.1:9222/json > "$out/devtools.json"; then
+            ws=$(python3 -I -c 'import json, sys
+pages = [t for t in json.load(sys.stdin) if t.get("type") == "page" and t.get("url", "").startswith("http")]
+print(pages[0]["webSocketDebuggerUrl"] if pages else "")' < "$out/devtools.json") || ws=""
+        fi
+        [ -n "$ws" ] && break
+        sleep 2
+    done
+    [ -n "$ws" ] || { echo "no page on the DevTools socket" >&2; return 1; }
+    node "$(dirname "$0")/devtools-eval.mjs" "$ws" "$1"
+}
+
+# post_awake <true|false>: what the reader sends to the app.
+post_awake() {
+    devtools_eval "window.TsundokuApp.postMessage(JSON.stringify({type: 'awake', on: $1}))" >/dev/null
+}
+
+# The flags line(s) of the app's window; the whole dump goes to $out/<name>.txt.
+window_flags() {
+    timeout 30 "$adb" shell dumpsys window windows | tr -d '\r' > "$out/$1.txt"
+    awk -v w=" $activity}" '
+        /^ *Window #[0-9]+ / { ours = index($0, w) > 0 }
+        ours && /(^|[ {])fl=/ { print }
+    ' "$out/$1.txt"
+}
+
+# wait_screen_flag <on|off> <name>: until the app's window has, or no longer has, KEEP_SCREEN_ON.
+wait_screen_flag() {
+    local end=$((SECONDS + 15)) flags=""
+    while [ "$SECONDS" -lt "$end" ]; do
+        flags=$(window_flags "$2")
+        if [ -n "$flags" ]; then
+            if grep -qw KEEP_SCREEN_ON <<< "$flags"; then
+                [ "$1" = on ] && return 0
+            else
+                [ "$1" = off ] && return 0
+            fi
+        fi
+        sleep 2
+    done
+    echo "window flags: ${flags:-window not found}" >&2
+    return 1
+}
+
+page_stops() { grep -cE "TsundokuWebView.*page stop success=true" "$out/logcat.txt" || true; }
+
+# Whether navigator.wakeLock works in the system's web view. It needs a secure context, which
+# http://10.0.2.2 is not: the server is reached as localhost. Informational, never fails the test.
+report_wake_lock() {
+    local result
+    "$adb" reverse tcp:8080 tcp:8080 >/dev/null || { echo "adb reverse failed"; return; }
+    "$adb" shell am force-stop "$pkg"
+    "$adb" shell am start -W -n "$activity" --es debugUrl http://localhost:8080/
+    wait_log "TsundokuWebView.*page stop success=true url=http://localhost:8080" 90 \
+        || { echo "the page did not load from localhost"; return; }
+    result=$(devtools_eval "(async () => {
+        if (!navigator.wakeLock) return 'missing (secure context: ' + isSecureContext + ')';
+        try { window.testWakeLock = await navigator.wakeLock.request('screen'); return 'ok'; }
+        catch (e) { return e.name; }
+    })()") || { echo "could not ask the page"; return; }
+    echo "wake lock API: $result"
+    if wait_screen_flag on window-wake-lock 2>/dev/null; then
+        echo "window flag KEEP_SCREEN_ON: set"
+    else
+        echo "window flag KEEP_SCREEN_ON: not set"
+    fi
+    grep -E "mHoldScreen|mObscuringWindow" "$out/window-wake-lock.txt" || true
+    timeout 30 "$adb" shell dumpsys window | tr -d '\r' > "$out/window-wake-lock-all.txt"
+    grep -E "mHoldScreen" "$out/window-wake-lock-all.txt" || true
+    timeout 30 "$adb" shell dumpsys power | tr -d '\r' > "$out/power-wake-lock.txt"
+    grep -A8 -E "^Wake Locks:" "$out/power-wake-lock.txt" || true
+}
+
 # A phone (360x720 dp) with a hardware keyboard. google_apis: it brings a current Android System WebView.
 start_emulator webview "system-images;android-36;google_apis;x86_64" 3072 <<'INI'
 hw.lcd.width=720
@@ -165,6 +245,24 @@ wait_bars light 06-light-again 60 || fail "the bars or the page did not turn lig
 [ "$(last_bar)" = "$light" ] || fail "another light colour than before: $(last_bar), was $light"
 app_alive || fail "the app process died"
 
+echo "== Screen stays on"
+wait_screen_flag off window-before || fail "the screen is kept on before the page asked"
+post_awake true || fail "could not post to the app"
+wait_screen_flag on window-awake || fail "the screen is not kept on"
+post_awake false || fail "could not post to the app"
+wait_screen_flag off window-released || fail "the screen is still kept on after the page released it"
+post_awake true || fail "could not post to the app"
+wait_screen_flag on window-awake-again || fail "the screen is not kept on again"
+stops=$(page_stops)
+devtools_eval "setTimeout(() => location.reload(), 100); 'reloading'" || fail "could not reload the page"
+for _ in $(seq 1 30); do
+    [ "$(page_stops)" -gt "$stops" ] && break
+    sleep 2
+done
+[ "$(page_stops)" -gt "$stops" ] || fail "the page did not reload"
+wait_screen_flag off window-reloaded || fail "the screen is still kept on after the page reloaded"
+app_alive || fail "the app process died"
+
 echo "== Log checks"
 if grep -E "TsundokuWebView.*console .*(Uncaught|SyntaxError|ReferenceError|TypeError|Failed to load module)" "$out/logcat.txt"; then
     fail "JavaScript errors in the web app"
@@ -175,4 +273,7 @@ fi
 if grep -A3 "FATAL EXCEPTION" "$out/logcat.txt" | grep -F "$pkg"; then
     fail "the app crashed"
 fi
+
+echo "== Screen Wake Lock API (informational)"
+report_wake_lock 2>&1 | tee "$out/wake-lock.txt" || true
 echo "OK"

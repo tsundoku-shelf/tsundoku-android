@@ -24,6 +24,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Build debug APKs and run lint
         run: ./gradlew assembleGithubDebug assemblePlayDebug assembleLegacyDebug lint lintLegacyDebug
+      # The legacy app's screen wake lock is GeckoView's own; if it needs WAKE_LOCK, only its library
+      # manifest adds it. Informational.
+      - name: Check the legacy app's WAKE_LOCK permission
+        run: |
+          set -euo pipefail
+          aapt2=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -n 1)
+          permissions=$("$aapt2" dump permissions app/build/outputs/apk/legacy/debug/app-legacy-debug.apk)
+          echo "$permissions"
+          if ! grep -qF "android.permission.WAKE_LOCK" <<< "$permissions"; then
+            echo "::warning::The legacy APK has no WAKE_LOCK permission; its screen wake lock may not work"
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tsundoku-android-debug
