@@ -26,7 +26,8 @@ function connect(url) {
   let id = 0
   socket.addEventListener('message', (e) => {
     const message = JSON.parse(e.data)
-    pending.get(message.id)?.(message)
+    const answer = pending.get(message.id)
+    if (typeof answer === 'function') answer(message)
     pending.delete(message.id)
   })
   /** Runs an async function in the page and returns its result. */
