@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Smoke test of the github flavor on an Android 16 (API 36) x86_64 emulator. Used by CI:
 #   scripts/webview-emulator-test.sh <github debug APK> [results directory]
-# Needs ANDROID_HOME (with cmdline-tools), KVM, docker, curl, python3 and port 8080 free.
+# Needs ANDROID_HOME (with cmdline-tools), KVM, docker, curl, python3, Node 20.10+ and ports 8080 and
+# 9222 free.
 # Checks: the app starts on the setup screen; the server check works over TLS; the web app of a local
 # Tsundoku server renders in the system's web view (debug builds only: plain HTTP to the emulator's
-# host); the status and navigation bar have the colour the page reported, also after the phone
-# switched to dark mode and back.
+# host); reading aloud in that page speaks with the phone's voices (webview-speech-test.mjs); the
+# status and navigation bar have the colour the page reported, also after the phone switched to dark
+# mode and back.
 set -euo pipefail
 
 apk="$1"
@@ -154,6 +156,15 @@ rendered=true
 wait_ui "docker logs" 120 || rendered=false
 screenshot 03-web-app
 [ "$rendered" = true ] || fail "the web app did not render its first-run page"
+
+echo "== Reading aloud"
+"$adb" forward tcp:9222 "localabstract:webview_devtools_remote_$("$adb" shell pidof "$pkg" | tr -d '\r')"
+node_flags=()
+# Node before 22 has WebSocket behind a flag only.
+node -e 'process.exit(typeof WebSocket === "function" ? 0 : 1)' || node_flags=(--experimental-websocket)
+node "${node_flags[@]}" "$(dirname "$0")/webview-speech-test.mjs" http://10.0.2.2:8080 \
+    || fail "reading aloud does not work"
+"$adb" forward --remove tcp:9222
 
 echo "== Bar colours"
 wait_bars light 04-light 60 || fail "the bars do not show the page's light colour"

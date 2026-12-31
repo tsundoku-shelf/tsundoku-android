@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.0
+
+- Your phone's own voices can be chosen for reading aloud (needs a Tsundoku server that can read aloud).
+
 ## 2.0.0
 
 - Tsundoku is now a real app with its own web view (Android System WebView). No browser is needed any more.

@@ -48,6 +48,7 @@ import android.webkit.WebViewClient;
 import android.widget.TextView;
 import android.window.OnBackInvokedDispatcher;
 
+import androidx.webkit.JavaScriptReplyProxy;
 import androidx.webkit.WebMessageCompat;
 import androidx.webkit.WebSettingsCompat;
 import androidx.webkit.WebViewCompat;
@@ -72,7 +73,7 @@ import java.util.Set;
  * Without a server it opens the setup screen. The status and navigation bar follow the page's
  * {@code theme-color}, reported by the script {@code assets/app-bridge.js}; the web app's
  * {@code intent://} links (change server, check for updates, and the bar colours of older servers)
- * are intercepted here.
+ * are intercepted here. The script's speech synthesis is spoken by {@link Speech}.
  *
  * Debug builds only: the string extra {@link #EXTRA_DEBUG_URL} loads a plain HTTP server on the
  * emulator's host instead of the stored one (for the CI emulator test).
@@ -100,6 +101,8 @@ public class MainActivity extends Activity {
     private static final int MAX_MESSAGE_CHARS = 1_500_000;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
+    /** Reading aloud for the page; starts text to speech only when the page asks. */
+    private final Speech speech = new Speech(this);
 
     private View root;
     private ViewGroup content;
@@ -287,6 +290,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
         closeWebView();
+        speech.shutdown();
         super.onDestroy();
     }
 
@@ -435,7 +439,7 @@ public class MainActivity extends Activity {
             WebViewCompat.addWebMessageListener(view, BRIDGE_NAME, origins,
                     (v, message, sourceOrigin, isMainFrame, reply) -> {
                         if (v == webView && isMainFrame && isOwn(sourceOrigin)) {
-                            onMessage(message);
+                            onMessage(message, reply);
                         } else if (BuildConfig.DEBUG) {
                             Log.w(TAG, "message ignored, from " + sourceOrigin + " main="
                                     + isMainFrame + " current=" + (v == webView));
@@ -466,6 +470,7 @@ public class MainActivity extends Activity {
         closePopup();
         wantedBlobs.clear();
         bridge = false;
+        speech.stop();
         if (webView == null) {
             return;
         }
@@ -652,6 +657,7 @@ public class MainActivity extends Activity {
             }
             loadingUrl = url;
             loadFailed = false;
+            speech.stop(); // The page that was reading is gone.
             if (isOwn(url)) {
                 lastUrl = url;
             }
@@ -916,7 +922,7 @@ public class MainActivity extends Activity {
 
     // --- messages from the page ----------------------------------------------------------------
 
-    private void onMessage(WebMessageCompat message) {
+    private void onMessage(WebMessageCompat message, JavaScriptReplyProxy reply) {
         if (message.getType() != WebMessageCompat.TYPE_STRING) {
             return;
         }
@@ -931,6 +937,15 @@ public class MainActivity extends Activity {
                 onBarColor(json.optString("color"));
             } else if (type.equals("blob")) {
                 onBlob(json);
+            } else if (type.equals("speech-voices")) {
+                speech.voices(reply);
+            } else if (type.equals("speak")) {
+                speech.speak(json, reply);
+            } else if (type.equals("speech-stop")) {
+                if (BuildConfig.DEBUG) {
+                    Log.i(TAG, "speech stop");
+                }
+                speech.stop();
             }
         } catch (JSONException ignored) {
             // Not a message of the app's script.
