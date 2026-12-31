@@ -22,7 +22,7 @@ Java sources are in `io/github/tsundoku_shelf/tsundoku/` below each `java/` fold
   the shelf drawing, layouts, themes (light/dark), strings (English, German), adaptive icon and the
   "Change server" static shortcut (`xml/shortcuts.xml`; long-press the app icon).
 - `app/src/webview/` (`github`, `play`): `MainActivity` (the web view), `AppActionActivity` (links from the
-  website), `Downloads`, `Http` (HttpURLConnection), the page script `assets/app-bridge.js` and the network
+  website), `Downloads`, `Speech` (reading aloud), `Http` (HttpURLConnection), the page script `assets/app-bridge.js` and the network
   security config. `app/src/webviewDebug/` replaces the latter in debug builds.
 - `app/src/updater/` (`github`, `legacy`): the built-in updater and its screen.
 - `app/src/legacy/`: `MainActivity` (GeckoView), `Gecko` (the engine's runtime), `Http` (requests through the
@@ -95,6 +95,15 @@ With a current WebView, passkeys work in the app as in a browser. Android allows
 for the app, see [Digital Asset Links](#digital-asset-links-passkeys); it needs a Tsundoku server with this
 support.
 
+## Reading aloud
+
+Android System WebView has no speech synthesis (`window.speechSynthesis`), so the app's script provides that
+part of the Web Speech API with Android's text to speech: with a Tsundoku server that can read aloud, the voices
+of the phone can be chosen as in a browser. Which voices there are depends on the text to speech engine set in
+Android's settings (some need a connection, and send the text to their provider). Text to speech starts only when
+the page asks for voices or speaks. As in Chrome on Android, `pause()` and `resume()` do nothing. The legacy app
+does not have this.
+
 ## In-app actions
 
 Tsundoku's settings (Android app) offer "Change server" and "Check for updates" next to the launcher shortcuts
@@ -138,6 +147,7 @@ Requirements: JDK 17 or newer and the Android SDK (platform 36). Then:
 ./gradlew assembleGithubDebug   # app/build/outputs/apk/github/debug/app-github-debug.apk (with updater)
 ./gradlew assemblePlayDebug     # app/build/outputs/apk/play/debug/app-play-debug.apk (without updater)
 ./gradlew lintGithubDebug lintPlayDebug
+node --test scripts/app-bridge-speech-test.mjs   # the page script's speech synthesis (Node 20 or newer)
 ```
 
 Version and code come from Gradle properties (defaults `0.0.0-dev` / `1`):
@@ -152,14 +162,15 @@ CI computes `versionCode = major*10000 + minor*100 + patch` from the tag. For pr
 ## Emulator tests
 
 CI runs both on a runner with KVM; locally you need `ANDROID_HOME` (with cmdline-tools), KVM, docker, curl,
-python3 and port 8080 free. Screenshots and logs go to the results folder.
+python3 and port 8080 free (the test of the normal app also Node 20.10 or newer and port 9222). Screenshots and logs go to the results folder.
 
 ```sh
 scripts/webview-emulator-test.sh app/build/outputs/apk/github/debug/app-github-debug.apk   # API 36
 scripts/legacy-emulator-test.sh app/build/outputs/apk/legacy/debug/app-legacy-debug.apk    # API 22, x86_64 build
 ```
 
-The test of the normal app checks the setup screen, the server check over TLS, the web app of a local server, and
+The test of the normal app checks the setup screen, the server check over TLS, the web app of a local server,
+reading aloud with the phone's voices (`scripts/webview-speech-test.mjs`), and
 that the system bars have the colour of the page in light and dark mode. Shared functions are in
 `scripts/emulator-lib.sh`.
 

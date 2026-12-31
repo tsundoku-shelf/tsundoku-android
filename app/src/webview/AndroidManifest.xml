@@ -7,6 +7,14 @@
         The network security config refuses plain HTTP and also trusts certificate authorities the
         user installed in Android (private servers), as a browser does.
     -->
+    <!-- Reading aloud (Speech.java): from Android 11 the text to speech engines are only visible when
+         asked for. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="false"
         android:networkSecurityConfig="@xml/network_security_config">
