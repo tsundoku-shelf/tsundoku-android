@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- New volumes of a series that Tsundoku saves offline by itself wait for Wi-Fi unless you allow mobile data (needs a Tsundoku server with this feature). For this the app may now see the kind of connection; Android does not ask for it.
+
 ## 2.1.0
 
 - Your phone's own voices can be chosen for reading aloud (needs a Tsundoku server that can read aloud).

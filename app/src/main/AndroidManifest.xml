@@ -8,6 +8,8 @@
 
     <!-- Used to check the server address on the setup screen and to show the web app. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Lets the web view tell the page whether it is online and on Wi-Fi (new volumes wait for Wi-Fi). Granted without asking. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:allowBackup="false"

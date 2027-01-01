@@ -1,4 +1,4 @@
-// Part of webview-emulator-test.sh: reading aloud in the app, through the web view's DevTools
+// Part of webview-emulator-test.sh: the kind of connection and reading aloud in the app, through the web view's DevTools
 // (forwarded to port 9222). No dependencies; needs Node 22, or 20 with --experimental-websocket.
 //   node scripts/webview-speech-test.mjs <server origin>
 const origin = process.argv[2]
@@ -52,6 +52,7 @@ function connect(url) {
 
 const about = async () => ({
   userAgent: navigator.userAgent,
+  connection: navigator.connection?.type,
   polyfill: !!window.speechSynthesis && !String(window.speechSynthesis.speak).includes('[native code]'),
 })
 
@@ -122,8 +123,11 @@ function check(ok, message) {
 const page = await findPage()
 const devtools = await connect(page.webSocketDebuggerUrl)
 try {
-  const { userAgent, polyfill } = await devtools.run(about)
+  const { userAgent, connection, polyfill } = await devtools.run(about)
   console.log(`user agent: ${userAgent}`)
+  // Needs ACCESS_NETWORK_STATE; the page saves new volumes by itself only on Wi-Fi.
+  console.log(`connection: ${connection}`)
+  check(connection && connection !== 'unknown', 'the page cannot tell the type of the connection')
   console.log(`speechSynthesis of the app: ${polyfill}`)
   check(polyfill, 'the page does not have the speech synthesis of the app')
 
