@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.2.0
 
 - New volumes of a series that Tsundoku saves offline by itself wait for Wi-Fi unless you allow mobile data (needs a Tsundoku server with this feature). For this the app may now see the kind of connection; Android does not ask for it.
 
